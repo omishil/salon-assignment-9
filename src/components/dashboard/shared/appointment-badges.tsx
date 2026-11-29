@@ -10,17 +10,24 @@ import {
 
 export type Appointment = {
   _id: string;
+  serviceId?: string;
   userId: string;
+  userName?: string;
+  userEmail?: string;
   serviceName: string;
   category: string;
   price: number;
   hourlyRate?: number;
   bookedMinutes?: number;
+  duration?: number;
   appointmentDate: string;
   startTime: string;
   endTime: string;
+  message?: string;
   appointmentStatus: "Pending" | "Confirmed" | "Cancelled";
   paymentStatus: "Unpaid" | "Paid";
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 type BadgeStyle = {
@@ -87,5 +94,20 @@ export function formatDate(value: string) {
     month: "short",
     day: "numeric",
     year: "numeric",
+  });
+}
+
+export function formatDateTime(value?: string | null) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }

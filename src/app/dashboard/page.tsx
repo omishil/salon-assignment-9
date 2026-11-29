@@ -1,7 +1,6 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/lib/auth";
+import { getAuthSession, isBlockedSession } from "@/lib/auth-guards";
 import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
 
 type SearchParams = {
@@ -26,11 +25,14 @@ export default async function DashboardRedirect({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const requestHeaders = await headers();
   const [{ view, booked }, session] = await Promise.all([
     searchParams,
-    auth.api.getSession({ headers: requestHeaders }),
+    getAuthSession(),
   ]);
+
+  if (isBlockedSession(session)) {
+    redirect("/blocked");
+  }
 
   const params = new URLSearchParams();
   appendQuery(params, "view", view);

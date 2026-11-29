@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import {
   CalendarDays,
   CirclePlus,
@@ -16,12 +15,18 @@ import {
 
 import AddServiceForm from "@/components/dashboard/admin/add-service-form";
 import AdminOverview from "@/components/dashboard/admin/admin-overview";
+import ManageAppointments from "@/components/dashboard/admin/manage-appointments";
 import ManageServices from "@/components/dashboard/admin/manage-services";
+import ManageUsers, {
+  type ManagedUser,
+} from "@/components/dashboard/admin/manage-users";
 import ProfilePanel from "@/components/dashboard/shared/profile-panel";
+import type { Appointment } from "@/components/dashboard/shared/appointment-badges";
 import type { Service } from "@/components/services/service-card";
 import { auth } from "@/lib/auth";
+import { requireAdminUser } from "@/lib/auth-guards";
 import { toProfileUser } from "@/lib/profile-user";
-import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
+import { ADMIN_DASHBOARD } from "@/lib/routes";
 
 const API_URL = process.env.SALON_API_URL ?? "http://localhost:5000";
 
@@ -101,11 +106,7 @@ export default async function AdminDashboardPage({
   const activeOption =
     adminViews.find((item) => item.key === activeView) ?? adminViews[0];
 
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session || session.user.role !== "admin") {
-    redirect(CUSTOMER_DASHBOARD);
-  }
+  const session = await requireAdminUser();
 
   const profileUser = toProfileUser(session);
 
@@ -126,6 +127,79 @@ export default async function AdminDashboardPage({
       }
     } catch {
       services = [];
+    }
+  }
+
+  let appointments: Appointment[] = [];
+  let appointmentsUnavailable = false;
+
+  if (activeView === "appointments") {
+    try {
+      const response = await fetch(`${API_URL}/appointments/all`, {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        appointmentsUnavailable = true;
+      } else {
+        const payload = (await response.json()) as {
+          success: boolean;
+          data: Appointment[];
+        };
+        appointments = payload.data ?? [];
+      }
+    } catch {
+      appointmentsUnavailable = true;
+    }
+  }
+
+  let users: ManagedUser[] = [];
+  let usersUnavailable = false;
+
+  if (activeView === "users") {
+    try {
+      const result = await auth.api.listUsers({
+        query: {
+          filterField: "role",
+          filterValue: "customer",
+          sortBy: "createdAt",
+          sortDirection: "desc",
+        },
+        headers: await headers(),
+      });
+
+      users = result.users
+        .filter((user) => (user.role ?? "customer") === "customer")
+        .map((user) => {
+          const userWithPhone = user as typeof user & {
+            phone?: string | null;
+          };
+
+          return {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            phone: userWithPhone.phone ?? null,
+            role: user.role ?? "customer",
+            createdAt:
+              user.createdAt instanceof Date
+                ? user.createdAt.toISOString()
+                : typeof user.createdAt === "string"
+                  ? user.createdAt
+                  : null,
+            emailVerified: Boolean(user.emailVerified),
+            banned: Boolean(user.banned),
+            banReason: user.banReason ?? null,
+            banExpires:
+              user.banExpires instanceof Date
+                ? user.banExpires.toISOString()
+                : typeof user.banExpires === "string"
+                  ? user.banExpires
+                  : null,
+          };
+        });
+    } catch {
+      usersUnavailable = true;
     }
   }
 
@@ -183,6 +257,17 @@ export default async function AdminDashboardPage({
           <ManageServices services={services} />
         ) : activeView === "add-service" ? (
           <AddServiceForm />
+        ) : activeView === "appointments" ? (
+          <ManageAppointments
+            appointments={appointments}
+            unavailable={appointmentsUnavailable}
+          />
+        ) : activeView === "users" ? (
+          <ManageUsers
+            users={users}
+            unavailable={usersUnavailable}
+            currentUserId={session.user.id}
+          />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-purple-100 bg-white p-8 shadow-sm">
             <h2 className="font-display text-lg font-semibold text-purple-950">

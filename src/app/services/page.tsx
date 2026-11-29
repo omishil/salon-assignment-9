@@ -51,10 +51,6 @@ async function ServiceGrid({
     return <Unavailable message="Services are unavailable right now. Please try again later." />;
   }
 
-  if (services.length === 0) {
-    return <Unavailable message="No services are available yet." />;
-  }
-
   return (
     <ServicesExplorer
       key={initialCategory ?? "All"}

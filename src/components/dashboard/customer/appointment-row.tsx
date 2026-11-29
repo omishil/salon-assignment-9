@@ -1,6 +1,7 @@
 "use client";
 
-import { Ban } from "lucide-react";
+import Link from "next/link";
+import { Ban, CreditCard } from "lucide-react";
 
 import {
   appointmentStatusStyles,
@@ -10,6 +11,7 @@ import {
   type Appointment,
 } from "@/components/dashboard/shared/appointment-badges";
 import CancelBookingDialog from "@/components/dashboard/customer/cancel-booking-dialog";
+import { Button } from "@/components/ui/button";
 
 function CancelledLabel({ className = "" }: { className?: string }) {
   return (
@@ -32,6 +34,9 @@ export default function AppointmentRow({
   showActions?: boolean;
 }) {
   const isCancelled = appointment.appointmentStatus === "Cancelled";
+  const canPay =
+    appointment.appointmentStatus === "Confirmed" &&
+    appointment.paymentStatus === "Unpaid";
 
   return (
     <tr className="text-purple-800 align-top">
@@ -74,10 +79,25 @@ export default function AppointmentRow({
               isCancelled ? (
                 <CancelledLabel className="w-full" />
               ) : (
-                <CancelBookingDialog
-                  apiUrl={apiUrl}
-                  appointment={appointment}
-                />
+                <>
+                  <CancelBookingDialog
+                    apiUrl={apiUrl}
+                    appointment={appointment}
+                  />
+                  {canPay ? (
+                    <Button
+                      asChild
+                      size="xs"
+                      variant="secondary"
+                      className="w-full justify-center text-[10px]"
+                    >
+                      <Link href="/success?session_id=test">
+                        <CreditCard />
+                        Pay Now
+                      </Link>
+                    </Button>
+                  ) : null}
+                </>
               )
             ) : null}
           </div>
@@ -124,7 +144,17 @@ export default function AppointmentRow({
           {isCancelled ? (
             <CancelledLabel />
           ) : (
-            <CancelBookingDialog apiUrl={apiUrl} appointment={appointment} />
+            <div className="flex flex-col items-start gap-2">
+              <CancelBookingDialog apiUrl={apiUrl} appointment={appointment} />
+              {canPay ? (
+                <Button asChild size="sm" variant="secondary">
+                  <Link href="/success?session_id=test">
+                    <CreditCard />
+                    Pay Now
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
           )}
         </td>
       ) : null}

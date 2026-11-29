@@ -35,6 +35,11 @@ export default function SignInForm() {
     setIsSubmitting(false);
 
     if (error) {
+      if ((error as { code?: string }).code === "BANNED_USER") {
+        router.push("/blocked");
+        return;
+      }
+
       toast.error(error.message || "Could not sign you in");
       return;
     }

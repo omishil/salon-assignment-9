@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
-import { ADMIN_DASHBOARD } from "@/lib/routes";
+import { isBlockedSession } from "@/lib/auth-guards";
+import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
 import {
   SERVICE_CATEGORIES,
   type ServiceCategory,
@@ -32,6 +33,10 @@ export async function createService(
 
   if (!session) {
     return { success: false, message: "You must be signed in to add a service." };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
   }
 
   if (session.user.role !== "admin") {
@@ -130,6 +135,10 @@ export async function deleteService(id: string): Promise<DeleteServiceResult> {
     };
   }
 
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
   if (session.user.role !== "admin") {
     return { success: false, message: "Only admins can delete services." };
   }
@@ -187,6 +196,10 @@ export async function updateServiceStatus(
     };
   }
 
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
   if (session.user.role !== "admin") {
     return { success: false, message: "Only admins can update services." };
   }
@@ -231,5 +244,235 @@ export async function updateServiceStatus(
       success: false,
       message: "Could not reach the salon service API. Please try again.",
     };
+  }
+}
+
+export type AppointmentActionResult =
+  | { success: true; message: string }
+  | { success: false; message: string };
+
+export async function confirmAppointment(
+  id: string,
+): Promise<AppointmentActionResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be signed in to confirm appointments.",
+    };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
+  if (session.user.role !== "admin") {
+    return { success: false, message: "Only admins can confirm appointments." };
+  }
+
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return { success: false, message: "Invalid appointment id." };
+  }
+
+  try {
+    const response = await fetch(
+      `${API_URL}/appointments/${encodeURIComponent(id)}/confirm`,
+      { method: "PATCH", cache: "no-store" },
+    );
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      success?: boolean;
+      message?: string;
+    };
+
+    if (!response.ok || !payload.success) {
+      return {
+        success: false,
+        message: payload.message ?? "Failed to confirm appointment.",
+      };
+    }
+
+    revalidatePath(ADMIN_DASHBOARD);
+    revalidatePath(CUSTOMER_DASHBOARD);
+
+    return { success: true, message: "Appointment confirmed." };
+  } catch {
+    return {
+      success: false,
+      message: "Could not reach the salon service API. Please try again.",
+    };
+  }
+}
+
+export async function cancelAppointmentAsAdmin(
+  id: string,
+): Promise<AppointmentActionResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be signed in to cancel appointments.",
+    };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
+  if (session.user.role !== "admin") {
+    return { success: false, message: "Only admins can cancel appointments." };
+  }
+
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return { success: false, message: "Invalid appointment id." };
+  }
+
+  try {
+    const response = await fetch(
+      `${API_URL}/appointments/${encodeURIComponent(id)}/admin-cancel`,
+      { method: "PATCH", cache: "no-store" },
+    );
+
+    const payload = (await response.json().catch(() => ({}))) as {
+      success?: boolean;
+      message?: string;
+    };
+
+    if (!response.ok || !payload.success) {
+      return {
+        success: false,
+        message: payload.message ?? "Failed to cancel appointment.",
+      };
+    }
+
+    revalidatePath(ADMIN_DASHBOARD);
+    revalidatePath(CUSTOMER_DASHBOARD);
+
+    return { success: true, message: "Appointment cancelled." };
+  } catch {
+    return {
+      success: false,
+      message: "Could not reach the salon service API. Please try again.",
+    };
+  }
+}
+
+export type UserActionResult =
+  | { success: true; message: string }
+  | { success: false; message: string };
+
+async function getManagedUser(userId: string) {
+  if (!userId || typeof userId !== "string") return null;
+
+  try {
+    const user = await auth.api.getUser({
+      query: { id: userId },
+      headers: await headers(),
+    });
+    return user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function blockUser(
+  userId: string,
+  reason?: string,
+): Promise<UserActionResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return { success: false, message: "You must be signed in." };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
+  if (session.user.role !== "admin") {
+    return { success: false, message: "Only admins can block customers." };
+  }
+
+  if (!userId || typeof userId !== "string") {
+    return { success: false, message: "Invalid customer id." };
+  }
+
+  if (userId === session.user.id) {
+    return { success: false, message: "You cannot block yourself." };
+  }
+
+  const target = await getManagedUser(userId);
+
+  if (!target) {
+    return { success: false, message: "Customer not found." };
+  }
+
+  if (target.role !== "customer") {
+    return { success: false, message: "Only customers can be blocked." };
+  }
+
+  try {
+    await auth.api.banUser({
+      body: {
+        userId,
+        banReason: reason?.trim() || "Blocked by admin",
+      },
+      headers: await headers(),
+    });
+
+    revalidatePath(ADMIN_DASHBOARD);
+    revalidatePath(CUSTOMER_DASHBOARD);
+
+    return { success: true, message: "Customer blocked." };
+  } catch {
+    return { success: false, message: "Could not block customer." };
+  }
+}
+
+export async function unblockUser(
+  userId: string,
+): Promise<UserActionResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return { success: false, message: "You must be signed in." };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
+  if (session.user.role !== "admin") {
+    return { success: false, message: "Only admins can unblock customers." };
+  }
+
+  if (!userId || typeof userId !== "string") {
+    return { success: false, message: "Invalid customer id." };
+  }
+
+  const target = await getManagedUser(userId);
+
+  if (!target) {
+    return { success: false, message: "Customer not found." };
+  }
+
+  if (target.role !== "customer") {
+    return { success: false, message: "Only customers can be unblocked." };
+  }
+
+  try {
+    await auth.api.unbanUser({
+      body: { userId },
+      headers: await headers(),
+    });
+
+    revalidatePath(ADMIN_DASHBOARD);
+    revalidatePath(CUSTOMER_DASHBOARD);
+
+    return { success: true, message: "Customer unblocked." };
+  } catch {
+    return { success: false, message: "Could not unblock customer." };
   }
 }

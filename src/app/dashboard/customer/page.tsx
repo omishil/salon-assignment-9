@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   CalendarDays,
@@ -14,7 +13,7 @@ import AppointmentRow from "@/components/dashboard/customer/appointment-row";
 import AppointmentSummaryCards from "@/components/dashboard/customer/appointment-summary-cards";
 import BookingsTable from "@/components/dashboard/customer/bookings-table";
 import ProfilePanel from "@/components/dashboard/shared/profile-panel";
-import { auth } from "@/lib/auth";
+import { requireActiveUser } from "@/lib/auth-guards";
 import { toProfileUser } from "@/lib/profile-user";
 import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
 
@@ -54,9 +53,9 @@ export default async function DashboardPage({
   const activeView =
     view === "bookings" || view === "profile" ? view : "overview";
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await requireActiveUser();
 
-  if (session?.user?.role === "admin") {
+  if (session.user.role === "admin") {
     redirect(ADMIN_DASHBOARD);
   }
 

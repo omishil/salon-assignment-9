@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 
 import ServiceCard, { type Service } from "@/components/services/service-card";
+import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 
 type SortOption =
   | "default"
@@ -26,18 +27,21 @@ export default function ServicesExplorer({
   initialCategory?: string;
 }) {
   const [sort, setSort] = useState<SortOption>("default");
-  const [category, setCategory] = useState(() => {
-    const available = new Set(services.map((service) => service.category));
-    return initialCategory && available.has(initialCategory)
-      ? initialCategory
-      : "All";
-  });
-  const [query, setQuery] = useState("");
+  const categories = useMemo(() => {
+    const serviceCategories = services
+      .map((service) => service.category)
+      .filter((category): category is string => Boolean(category));
 
-  const categories = useMemo(
-    () => ["All", ...Array.from(new Set(services.map((service) => service.category)))],
-    [services],
+    return Array.from(
+      new Set(["All", ...SERVICE_CATEGORIES, ...serviceCategories]),
+    );
+  }, [services]);
+  const [category, setCategory] = useState(() =>
+    initialCategory && categories.includes(initialCategory)
+      ? initialCategory
+      : "All",
   );
+  const [query, setQuery] = useState("");
 
   const visibleServices = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -73,6 +77,12 @@ export default function ServicesExplorer({
 
     return result;
   }, [services, category, sort, query]);
+
+  const emptyMessage = query
+    ? `No services match "${query}".`
+    : category === "All"
+      ? "No services are available yet."
+      : `No services available in ${category}.`;
 
   return (
     <div className="space-y-6">
@@ -161,9 +171,7 @@ export default function ServicesExplorer({
 
       {visibleServices.length === 0 ? (
         <div className="rounded-2xl border border-purple-100 bg-purple-50/60 p-10 text-center text-purple-700">
-          {query
-            ? `No services match "${query}".`
-            : "No services found in this category."}
+          {emptyMessage}
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

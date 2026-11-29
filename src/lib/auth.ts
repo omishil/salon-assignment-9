@@ -37,6 +37,8 @@ export const auth = betterAuth({
     admin({
       defaultRole: "customer",
       adminRoles: ["admin"],
+      bannedUserMessage:
+        "Your account has been blocked. Please contact the salon if you believe this is an error.",
       roles: {
         admin: adminAc,
         customer: userAc,

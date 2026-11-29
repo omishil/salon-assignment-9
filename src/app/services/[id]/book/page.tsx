@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, Clock3, Tag } from "lucide-react";
 
 import BookingForm from "@/components/appointments/booking-form";
 import type { Service } from "@/components/services/service-card";
-import { auth } from "@/lib/auth";
+import { requireActiveUser } from "@/lib/auth-guards";
 
 export const metadata: Metadata = {
   title: "Book Appointment",
@@ -43,7 +42,7 @@ export default async function BookAppointmentPage({
     notFound();
   }
 
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await requireActiveUser();
   const minDate = new Date().toISOString().slice(0, 10);
 
   return (
@@ -120,9 +119,9 @@ export default async function BookAppointmentPage({
             serviceName={service.serviceName}
             hourlyRate={service.price}
             apiUrl={API_URL}
-            userId={session?.user?.id ?? null}
-            userName={session?.user?.name ?? null}
-            userEmail={session?.user?.email ?? null}
+            userId={session.user.id}
+            userName={session.user.name}
+            userEmail={session.user.email}
             minDate={minDate}
           />
         </div>
