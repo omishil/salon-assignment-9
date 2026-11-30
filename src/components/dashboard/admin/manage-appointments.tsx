@@ -437,21 +437,23 @@ export default function ManageAppointments({
                   ) : null}
                   {selected.appointmentStatus === "Pending" ||
                   selected.appointmentStatus === "Confirmed" ? (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      onClick={() => handleCancel(selected)}
-                      disabled={Boolean(busyId)}
-                    >
-                      {busyId === selected._id ? (
-                        <LoaderCircle className="animate-spin" />
-                      ) : (
-                        <XCircle />
-                      )}
-                      {busyId === selected._id
-                        ? "Saving..."
-                        : "Cancel appointment"}
-                    </Button>
+                    selected.paymentStatus === "Paid" ? null : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => handleCancel(selected)}
+                        disabled={Boolean(busyId)}
+                      >
+                        {busyId === selected._id ? (
+                          <LoaderCircle className="animate-spin" />
+                        ) : (
+                          <XCircle />
+                        )}
+                        {busyId === selected._id
+                          ? "Saving..."
+                          : "Cancel appointment"}
+                      </Button>
+                    )
                   ) : null}
                 </div>
               </>

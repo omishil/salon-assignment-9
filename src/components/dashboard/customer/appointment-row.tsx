@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Ban, CreditCard } from "lucide-react";
 
 import {
@@ -85,17 +84,26 @@ export default function AppointmentRow({
                     appointment={appointment}
                   />
                   {canPay ? (
-                    <Button
-                      asChild
-                      size="xs"
-                      variant="secondary"
-                      className="w-full justify-center text-[10px]"
+                    <form
+                      action="/api/checkout_sessions"
+                      method="post"
+                      className="w-full"
                     >
-                      <Link href="/success?session_id=test">
+                      <input
+                        type="hidden"
+                        name="appointmentId"
+                        value={appointment._id}
+                      />
+                      <Button
+                        type="submit"
+                        size="xs"
+                        variant="secondary"
+                        className="w-full justify-center text-[10px]"
+                      >
                         <CreditCard />
                         Pay Now
-                      </Link>
-                    </Button>
+                      </Button>
+                    </form>
                   ) : null}
                 </>
               )
@@ -147,12 +155,17 @@ export default function AppointmentRow({
             <div className="flex flex-col items-start gap-2">
               <CancelBookingDialog apiUrl={apiUrl} appointment={appointment} />
               {canPay ? (
-                <Button asChild size="sm" variant="secondary">
-                  <Link href="/success?session_id=test">
+                <form action="/api/checkout_sessions" method="post">
+                  <input
+                    type="hidden"
+                    name="appointmentId"
+                    value={appointment._id}
+                  />
+                  <Button type="submit" size="sm" variant="secondary">
                     <CreditCard />
                     Pay Now
-                  </Link>
-                </Button>
+                  </Button>
+                </form>
               ) : null}
             </div>
           )}
