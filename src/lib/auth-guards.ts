@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
-import { CUSTOMER_DASHBOARD } from "@/lib/routes";
+import { UNAUTHORIZED } from "@/lib/routes";
 
 type AuthSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
@@ -33,12 +33,18 @@ export async function requireActiveUser() {
   return session;
 }
 
-export async function requireAdminUser() {
+export async function requireRole(allowedRoles: string | string[]) {
   const session = await requireActiveUser();
+  const roles = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
+  const role = session.user.role ?? "customer";
 
-  if (session.user.role !== "admin") {
-    redirect(CUSTOMER_DASHBOARD);
+  if (!roles.includes(role)) {
+    redirect(UNAUTHORIZED);
   }
 
   return session;
+}
+
+export async function requireAdminUser() {
+  return requireRole("admin");
 }

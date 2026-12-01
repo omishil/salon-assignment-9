@@ -17,6 +17,7 @@ import AddServiceForm from "@/components/dashboard/admin/add-service-form";
 import AdminOverview from "@/components/dashboard/admin/admin-overview";
 import ManageAppointments from "@/components/dashboard/admin/manage-appointments";
 import ManageServices from "@/components/dashboard/admin/manage-services";
+import ManageTransactions from "@/components/dashboard/admin/manage-transactions";
 import ManageUsers, {
   type ManagedUser,
 } from "@/components/dashboard/admin/manage-users";
@@ -27,6 +28,10 @@ import { auth } from "@/lib/auth";
 import { requireAdminUser } from "@/lib/auth-guards";
 import { toProfileUser } from "@/lib/profile-user";
 import { ADMIN_DASHBOARD } from "@/lib/routes";
+import {
+  getAdminTransactions,
+  type Transaction,
+} from "@/lib/transactions";
 
 const API_URL = process.env.SALON_API_URL ?? "http://localhost:5000";
 
@@ -203,6 +208,123 @@ export default async function AdminDashboardPage({
     }
   }
 
+  let transactions: Transaction[] = [];
+  let transactionsUnavailable = false;
+
+  if (activeView === "transactions") {
+    const result = await getAdminTransactions();
+    transactions = result.transactions;
+    transactionsUnavailable = result.unavailable;
+  }
+
+  let overviewStats: {
+    totalCustomers: number | null;
+    activeServices: number | null;
+    totalAppointments: number | null;
+    pendingAppointments: number | null;
+    confirmedAppointments: number | null;
+    successfulPayments: number | null;
+    totalRevenueCents: number | null;
+    revenueCurrency: string | null;
+  } = {
+    totalCustomers: null,
+    activeServices: null,
+    totalAppointments: null,
+    pendingAppointments: null,
+    confirmedAppointments: null,
+    successfulPayments: null,
+    totalRevenueCents: null,
+    revenueCurrency: null,
+  };
+  let overviewUnavailable = {
+    customers: false,
+    services: false,
+    appointments: false,
+    transactions: false,
+  };
+
+  if (activeView === "overview") {
+    const [customersResult, servicesResult, appointmentsResult, transactionsResult] =
+      await Promise.allSettled([
+        auth.api.listUsers({
+          query: {
+            filterField: "role",
+            filterValue: "customer",
+            sortBy: "createdAt",
+            sortDirection: "desc",
+          },
+          headers: await headers(),
+        }),
+        fetch(`${API_URL}/services?status=Active`, { cache: "no-store" }),
+        fetch(`${API_URL}/appointments/all`, { cache: "no-store" }),
+        getAdminTransactions(),
+      ]);
+
+    if (customersResult.status === "fulfilled") {
+      const result = customersResult.value as {
+        users: Array<{ role?: string | null }>;
+        total?: number;
+      };
+      const customerUsers = result.users.filter(
+        (user) => (user.role ?? "customer") === "customer",
+      );
+      overviewStats.totalCustomers =
+        typeof result.total === "number" ? result.total : customerUsers.length;
+    } else {
+      overviewUnavailable.customers = true;
+    }
+
+    if (servicesResult.status === "fulfilled" && servicesResult.value.ok) {
+      const payload = (await servicesResult.value.json()) as {
+        data?: Service[];
+      };
+      overviewStats.activeServices = (payload.data ?? []).length;
+    } else {
+      overviewUnavailable.services = true;
+    }
+
+    if (
+      appointmentsResult.status === "fulfilled" &&
+      appointmentsResult.value.ok
+    ) {
+      const payload = (await appointmentsResult.value.json()) as {
+        data?: Appointment[];
+      };
+      const allAppointments = payload.data ?? [];
+      overviewStats.totalAppointments = allAppointments.length;
+      overviewStats.pendingAppointments = allAppointments.filter(
+        (appointment) => appointment.appointmentStatus === "Pending",
+      ).length;
+      overviewStats.confirmedAppointments = allAppointments.filter(
+        (appointment) => appointment.appointmentStatus === "Confirmed",
+      ).length;
+    } else {
+      overviewUnavailable.appointments = true;
+    }
+
+    if (transactionsResult.status === "fulfilled") {
+      const result = transactionsResult.value;
+      overviewUnavailable.transactions = result.unavailable;
+
+      if (!result.unavailable) {
+        const allTransactions = result.transactions;
+        const paidTransactions = allTransactions.filter(
+          (transaction) => transaction.paymentStatus === "Paid",
+        );
+        overviewStats.successfulPayments = paidTransactions.length;
+        const currency =
+          paidTransactions.find((t) => t.currency)?.currency ?? null;
+        overviewStats.revenueCurrency = currency;
+        overviewStats.totalRevenueCents = paidTransactions.reduce(
+          (sum, transaction) => sum + (transaction.amountTotal ?? 0),
+          0,
+        );
+      }
+    } else {
+      overviewUnavailable.transactions = true;
+    }
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 md:flex-row lg:px-8">
       <aside className="w-full shrink-0 md:w-60">
@@ -252,7 +374,10 @@ export default async function AdminDashboardPage({
         {activeView === "profile" ? (
           <ProfilePanel user={profileUser} />
         ) : activeView === "overview" ? (
-          <AdminOverview />
+          <AdminOverview
+            stats={overviewStats}
+            unavailable={overviewUnavailable}
+          />
         ) : activeView === "services" ? (
           <ManageServices services={services} />
         ) : activeView === "add-service" ? (
@@ -267,6 +392,11 @@ export default async function AdminDashboardPage({
             users={users}
             unavailable={usersUnavailable}
             currentUserId={session.user.id}
+          />
+        ) : activeView === "transactions" ? (
+          <ManageTransactions
+            transactions={transactions}
+            unavailable={transactionsUnavailable}
           />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-purple-100 bg-white p-8 shadow-sm">

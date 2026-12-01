@@ -6,6 +6,7 @@ import FeaturedServices from "@/components/home/featured-services";
 import HomeSectionsSkeleton from "@/components/home/home-sections-skeleton";
 import ServiceCategories from "@/components/home/service-categories";
 import WhySalonBook from "@/components/home/why-salonbook";
+import { SERVICE_CATEGORIES } from "@/lib/service-categories";
 import type { Service } from "@/components/services/service-card";
 
 const API_URL = process.env.SALON_API_URL ?? "http://localhost:5000";
@@ -27,11 +28,7 @@ async function HomeSections() {
     const payload = (await response.json()) as { data: Service[] };
     services = payload.data ?? [];
   } catch {
-    return null;
-  }
-
-  if (services.length === 0) {
-    return null;
+    services = [];
   }
 
   const categoryCounts = services.reduce<Record<string, number>>(
@@ -41,14 +38,24 @@ async function HomeSections() {
     },
     {},
   );
-  const categories = Object.entries(categoryCounts).map(([name, count]) => ({
-    name,
-    count,
-  }));
+
+  const categories = [
+    ...SERVICE_CATEGORIES.map((name) => ({
+      name,
+      count: categoryCounts[name] ?? 0,
+    })),
+    ...Object.entries(categoryCounts)
+      .filter(
+        ([name]) => !(SERVICE_CATEGORIES as readonly string[]).includes(name),
+      )
+      .map(([name, count]) => ({ name, count })),
+  ];
 
   return (
     <>
-      <FeaturedServices services={services.slice(0, 6)} />
+      {services.length > 0 ? (
+        <FeaturedServices services={services.slice(0, 6)} />
+      ) : null}
       <ServiceCategories categories={categories} />
       <WhySalonBook
         serviceCount={services.length}
