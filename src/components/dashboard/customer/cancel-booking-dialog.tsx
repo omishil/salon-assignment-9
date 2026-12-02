@@ -15,9 +15,11 @@ import { Button } from "@/components/ui/button";
 export default function CancelBookingDialog({
   apiUrl,
   appointment,
+  token,
 }: {
   apiUrl: string;
   appointment: Appointment;
+  token: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -31,8 +33,10 @@ export default function CancelBookingDialog({
         `${apiUrl}/appointments/${encodeURIComponent(appointment._id)}/cancel`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId: appointment.userId }),
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
         },
       );
 

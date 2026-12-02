@@ -13,9 +13,11 @@ const filters: Filter[] = ["All", "Pending", "Confirmed", "Cancelled"];
 export default function BookingsTable({
   appointments,
   apiUrl,
+  token,
 }: {
   appointments: Appointment[];
   apiUrl: string;
+  token: string;
 }) {
   const [filter, setFilter] = useState<Filter>("All");
 
@@ -103,6 +105,7 @@ export default function BookingsTable({
                   key={appointment._id}
                   appointment={appointment}
                   apiUrl={apiUrl}
+                  token={token}
                   showActions
                 />
               ))

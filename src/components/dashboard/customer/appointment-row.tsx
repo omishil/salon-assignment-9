@@ -26,10 +26,12 @@ function CancelledLabel({ className = "" }: { className?: string }) {
 export default function AppointmentRow({
   appointment,
   apiUrl,
+  token,
   showActions = false,
 }: {
   appointment: Appointment;
   apiUrl: string;
+  token: string;
   showActions?: boolean;
 }) {
   const isCancelled = appointment.appointmentStatus === "Cancelled";
@@ -82,6 +84,7 @@ export default function AppointmentRow({
                   <CancelBookingDialog
                     apiUrl={apiUrl}
                     appointment={appointment}
+                    token={token}
                   />
                   {canPay ? (
                     <form
@@ -153,7 +156,11 @@ export default function AppointmentRow({
             <CancelledLabel />
           ) : (
             <div className="flex flex-col items-start gap-2">
-              <CancelBookingDialog apiUrl={apiUrl} appointment={appointment} />
+              <CancelBookingDialog
+                apiUrl={apiUrl}
+                appointment={appointment}
+                token={token}
+              />
               {canPay ? (
                 <form action="/api/checkout_sessions" method="post">
                   <input

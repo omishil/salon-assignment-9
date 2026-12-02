@@ -10,6 +10,7 @@ import {
 } from "@/components/dashboard/shared/appointment-badges";
 import { Button } from "@/components/ui/button";
 import { requireActiveUser } from "@/lib/auth-guards";
+import { authfetch } from "@/lib/auth-fetch";
 import { CUSTOMER_DASHBOARD } from "@/lib/routes";
 import { stripe } from "@/lib/stripe";
 
@@ -44,7 +45,7 @@ async function registerPayment(
   userId: string,
 ): Promise<PaymentResponse | null> {
   try {
-    const response = await fetch(`${API_URL}/payments`, {
+    const response = await authfetch(`${API_URL}/payments`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -119,6 +119,7 @@ export default async function BookAppointmentPage({
             serviceName={service.serviceName}
             hourlyRate={service.price}
             apiUrl={API_URL}
+            token={session.session.token}
             userId={session.user.id}
             userName={session.user.name}
             userEmail={session.user.email}

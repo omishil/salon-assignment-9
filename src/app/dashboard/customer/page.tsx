@@ -14,6 +14,7 @@ import AppointmentSummaryCards from "@/components/dashboard/customer/appointment
 import BookingsTable from "@/components/dashboard/customer/bookings-table";
 import ProfilePanel from "@/components/dashboard/shared/profile-panel";
 import { requireActiveUser } from "@/lib/auth-guards";
+import { authfetch } from "@/lib/auth-fetch";
 import { toProfileUser } from "@/lib/profile-user";
 import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
 
@@ -65,7 +66,7 @@ export default async function DashboardPage({
 
   try {
     if (session?.user?.id) {
-      const response = await fetch(
+      const response = await authfetch(
         `${API_URL}/appointments?userId=${encodeURIComponent(session.user.id)}`,
         { cache: "no-store" },
       );
@@ -129,7 +130,11 @@ export default async function DashboardPage({
         </div>
 
         {activeView === "bookings" ? (
-          <BookingsTable appointments={appointments} apiUrl={API_URL} />
+          <BookingsTable
+            appointments={appointments}
+            apiUrl={API_URL}
+            token={session.session.token}
+          />
         ) : activeView === "profile" ? (
           <ProfilePanel user={profileUser} />
         ) : (
@@ -174,6 +179,7 @@ export default async function DashboardPage({
                           key={appointment._id}
                           appointment={appointment}
                           apiUrl={API_URL}
+                          token={session.session.token}
                         />
                       ))
                     ) : (

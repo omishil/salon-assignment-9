@@ -37,6 +37,7 @@ export default function BookingForm({
   serviceName,
   hourlyRate,
   apiUrl,
+  token,
   userId,
   userName,
   userEmail,
@@ -46,6 +47,7 @@ export default function BookingForm({
   serviceName: string;
   hourlyRate: number;
   apiUrl: string;
+  token: string;
   userId?: string | null;
   userName?: string | null;
   userEmail?: string | null;
@@ -160,6 +162,7 @@ export default function BookingForm({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           serviceId,

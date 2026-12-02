@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
+import { authfetch } from "@/lib/auth-fetch";
 import { isBlockedSession } from "@/lib/auth-guards";
 import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
 import {
@@ -90,7 +91,7 @@ export async function createService(
   };
 
   try {
-    const response = await fetch(`${API_URL}/services`, {
+    const response = await authfetch(`${API_URL}/services`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(service),
@@ -148,7 +149,7 @@ export async function deleteService(id: string): Promise<DeleteServiceResult> {
   }
 
   try {
-    const response = await fetch(
+    const response = await authfetch(
       `${API_URL}/services/${encodeURIComponent(id)}`,
       { method: "DELETE", cache: "no-store" },
     );
@@ -213,7 +214,7 @@ export async function updateServiceStatus(
   }
 
   try {
-    const response = await fetch(
+    const response = await authfetch(
       `${API_URL}/services/${encodeURIComponent(id)}/status`,
       {
         method: "PATCH",
@@ -276,7 +277,7 @@ export async function confirmAppointment(
   }
 
   try {
-    const response = await fetch(
+    const response = await authfetch(
       `${API_URL}/appointments/${encodeURIComponent(id)}/confirm`,
       { method: "PATCH", cache: "no-store" },
     );
@@ -330,7 +331,7 @@ export async function cancelAppointmentAsAdmin(
   }
 
   try {
-    const response = await fetch(
+    const response = await authfetch(
       `${API_URL}/appointments/${encodeURIComponent(id)}/admin-cancel`,
       { method: "PATCH", cache: "no-store" },
     );

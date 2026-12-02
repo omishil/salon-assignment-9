@@ -25,6 +25,7 @@ import ProfilePanel from "@/components/dashboard/shared/profile-panel";
 import type { Appointment } from "@/components/dashboard/shared/appointment-badges";
 import type { Service } from "@/components/services/service-card";
 import { auth } from "@/lib/auth";
+import { authfetch } from "@/lib/auth-fetch";
 import { requireAdminUser } from "@/lib/auth-guards";
 import { toProfileUser } from "@/lib/profile-user";
 import { ADMIN_DASHBOARD } from "@/lib/routes";
@@ -119,12 +120,11 @@ export default async function AdminDashboardPage({
 
   if (activeView === "services") {
     try {
-      const response = await fetch(`${API_URL}/services`, {
-        cache: "no-store",
-      });
+      const api = `${API_URL}/services`;
+      const res = await authfetch(api);
 
-      if (response.ok) {
-        const payload = (await response.json()) as {
+      if (res.ok) {
+        const payload = (await res.json()) as {
           success: boolean;
           data: Service[];
         };
@@ -140,7 +140,7 @@ export default async function AdminDashboardPage({
 
   if (activeView === "appointments") {
     try {
-      const response = await fetch(`${API_URL}/appointments/all`, {
+      const response = await authfetch(`${API_URL}/appointments/all`, {
         cache: "no-store",
       });
 
@@ -217,7 +217,7 @@ export default async function AdminDashboardPage({
     transactionsUnavailable = result.unavailable;
   }
 
-  let overviewStats: {
+  const overviewStats: {
     totalCustomers: number | null;
     activeServices: number | null;
     totalAppointments: number | null;
@@ -236,7 +236,7 @@ export default async function AdminDashboardPage({
     totalRevenueCents: null,
     revenueCurrency: null,
   };
-  let overviewUnavailable = {
+  const overviewUnavailable = {
     customers: false,
     services: false,
     appointments: false,
@@ -256,7 +256,7 @@ export default async function AdminDashboardPage({
           headers: await headers(),
         }),
         fetch(`${API_URL}/services?status=Active`, { cache: "no-store" }),
-        fetch(`${API_URL}/appointments/all`, { cache: "no-store" }),
+        authfetch(`${API_URL}/appointments/all`, { cache: "no-store" }),
         getAdminTransactions(),
       ]);
 
