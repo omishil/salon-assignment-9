@@ -3,12 +3,23 @@ import Link from "next/link";
 
 import AuthShell from "@/components/auth/AuthShell";
 import SignInForm from "@/components/auth/sign-in-form";
+import { getSafeRedirectPath } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Sign In",
 };
 
-export default function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirectTo?: string | string[] }>;
+}) {
+  const { redirectTo: redirectToParam } = await searchParams;
+  const redirectTo = getSafeRedirectPath(redirectToParam);
+  const signUpHref = redirectTo
+    ? `/signup?redirectTo=${encodeURIComponent(redirectTo)}`
+    : "/signup";
+
   return (
     <AuthShell
       badge="Welcome back"
@@ -18,7 +29,7 @@ export default function SignInPage() {
         <>
           New to SalonBook?{" "}
           <Link
-            href="/signup"
+            href={signUpHref}
             className="font-semibold text-purple-700 underline-offset-4 hover:underline"
           >
             Create an account
@@ -26,7 +37,7 @@ export default function SignInPage() {
         </>
       }
     >
-      <SignInForm />
+      <SignInForm redirectTo={redirectTo} />
     </AuthShell>
   );
 }

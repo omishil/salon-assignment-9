@@ -3,12 +3,23 @@ import Link from "next/link";
 
 import AuthShell from "@/components/auth/AuthShell";
 import SignUpForm from "@/components/auth/sign-up-form";
+import { getSafeRedirectPath } from "@/lib/redirect";
 
 export const metadata: Metadata = {
   title: "Create Account",
 };
 
-export default function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirectTo?: string | string[] }>;
+}) {
+  const { redirectTo: redirectToParam } = await searchParams;
+  const redirectTo = getSafeRedirectPath(redirectToParam);
+  const signInHref = redirectTo
+    ? `/signin?redirectTo=${encodeURIComponent(redirectTo)}`
+    : "/signin";
+
   return (
     <AuthShell
       badge="Get started"
@@ -18,7 +29,7 @@ export default function SignUpPage() {
         <>
           Already have an account?{" "}
           <Link
-            href="/signin"
+            href={signInHref}
             className="font-semibold text-purple-700 underline-offset-4 hover:underline"
           >
             Sign in
@@ -26,7 +37,7 @@ export default function SignUpPage() {
         </>
       }
     >
-      <SignUpForm />
+      <SignUpForm redirectTo={redirectTo} />
     </AuthShell>
   );
 }

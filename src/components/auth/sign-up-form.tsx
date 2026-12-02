@@ -10,7 +10,11 @@ import GoogleButton from "@/components/auth/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-export default function SignUpForm() {
+export default function SignUpForm({
+  redirectTo,
+}: {
+  redirectTo?: string | null;
+}) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -50,7 +54,7 @@ export default function SignUpForm() {
     }
 
     toast.success("Account created successfully");
-    router.push("/");
+    router.push(redirectTo ?? "/");
     router.refresh();
   }
 

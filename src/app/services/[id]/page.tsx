@@ -14,6 +14,8 @@ import {
 
 import type { Service } from "@/components/services/service-card";
 import { Button } from "@/components/ui/button";
+import { getAuthSession } from "@/lib/auth-guards";
+import { ADMIN_DASHBOARD } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Service Details",
@@ -35,6 +37,8 @@ export default async function ServiceDetailPage({
   await connection();
 
   const { id } = await params;
+  const session = await getAuthSession();
+  const isAdmin = session?.user?.role === "admin";
 
   let service: Service | undefined;
 
@@ -148,16 +152,29 @@ export default async function ServiceDetailPage({
               Pick a date and time that works for you and we&apos;ll take care
               of the rest.
             </p>
-            <Button
-              asChild
-              size="lg"
-              className="mt-4 h-12 w-full rounded-full bg-purple-900 text-white hover:bg-purple-800"
-            >
-              <Link href={`/services/${id}/book`}>
-                <CalendarDays className="size-4" />
-                Book an Appointment
-              </Link>
-            </Button>
+            {isAdmin ? (
+              <p className="mt-4 rounded-xl border border-purple-100 bg-purple-50/60 px-4 py-3 text-sm text-purple-700">
+                Admins manage appointment requests from the{" "}
+                <Link
+                  href={ADMIN_DASHBOARD}
+                  className="font-semibold text-purple-900 underline underline-offset-4"
+                >
+                  admin dashboard
+                </Link>
+                .
+              </p>
+            ) : (
+              <Button
+                asChild
+                size="lg"
+                className="mt-4 h-12 w-full rounded-full bg-purple-900 text-white hover:bg-purple-800"
+              >
+                <Link href={`/services/${id}/book`}>
+                  <CalendarDays className="size-4" />
+                  Book an Appointment
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
       </div>

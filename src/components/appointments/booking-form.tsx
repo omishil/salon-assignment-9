@@ -17,9 +17,27 @@ type BookedSlot = {
 const fieldClassName =
   "h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm text-purple-950 outline-none transition placeholder:text-purple-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/10";
 
+const TIME_SLOTS = [
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+  "13:00",
+  "14:00",
+  "15:00",
+  "16:00",
+  "17:00",
+];
+
 function timeToMinutes(time: string) {
   const [hours = "0", minutes = "0"] = time.split(":");
   return Number(hours) * 60 + Number(minutes);
+}
+
+function minutesToTime(minutes: number) {
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return `${String(hours).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
 }
 
 function rangesOverlap(
@@ -36,6 +54,7 @@ export default function BookingForm({
   serviceId,
   serviceName,
   hourlyRate,
+  serviceDuration,
   apiUrl,
   token,
   userId,
@@ -46,6 +65,7 @@ export default function BookingForm({
   serviceId: string;
   serviceName: string;
   hourlyRate: number;
+  serviceDuration: number;
   apiUrl: string;
   token: string;
   userId?: string | null;
@@ -56,7 +76,6 @@ export default function BookingForm({
   const router = useRouter();
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
   const [bookedSlots, setBookedSlots] = useState<BookedSlot[]>([]);
   const [isCheckingSlots, setIsCheckingSlots] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -97,28 +116,34 @@ export default function BookingForm({
   function handleDateChange(value: string) {
     setDate(value);
     setStartTime("");
-    setEndTime("");
+    setBookedSlots([]);
     void loadBookedSlots(value);
   }
 
-  const hasInvalidRange = Boolean(
-    startTime && endTime && timeToMinutes(endTime) <= timeToMinutes(startTime),
-  );
+  const estimatedTotal = Math.round((hourlyRate * serviceDuration) / 60);
+  const selectedEnd = startTime
+    ? minutesToTime(timeToMinutes(startTime) + serviceDuration)
+    : "";
+  const conflictingSlot =
+    startTime && selectedEnd
+      ? bookedSlots.find((slot) =>
+          rangesOverlap(
+            startTime,
+            selectedEnd,
+            slot.startTime,
+            slot.endTime,
+          ),
+        )
+      : undefined;
+  const slotOptions = TIME_SLOTS.map((slot) => {
+    const end = minutesToTime(timeToMinutes(slot) + serviceDuration);
+    const conflict = bookedSlots.find((booked) =>
+      rangesOverlap(slot, end, booked.startTime, booked.endTime),
+    );
 
-  const bookedMinutes =
-    startTime && endTime && !hasInvalidRange
-      ? timeToMinutes(endTime) - timeToMinutes(startTime)
-      : 0;
-  const estimatedTotal =
-    bookedMinutes > 0
-      ? Math.round((hourlyRate * bookedMinutes) / 60)
-      : 0;
-
-  const conflictingSlot = bookedSlots.find(
-    (slot) =>
-      Boolean(startTime && endTime) &&
-      rangesOverlap(startTime, endTime, slot.startTime, slot.endTime),
-  );
+    return { start: slot, end, conflict };
+  });
+  const hasAvailableSlots = slotOptions.some((slot) => !slot.conflict);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,19 +156,16 @@ export default function BookingForm({
     const formData = new FormData(event.currentTarget);
     const appointmentDate = String(formData.get("appointmentDate") ?? "");
     const selectedStart = String(formData.get("startTime") ?? "");
-    const selectedEnd = String(formData.get("endTime") ?? "");
     const message = String(formData.get("message") ?? "").trim();
 
-    if (!appointmentDate || !selectedStart || !selectedEnd) {
-      toast.error("Please choose a date, start time, and end time.");
+    if (!appointmentDate || !selectedStart) {
+      toast.error("Please choose a date and time slot.");
       return;
     }
 
-    if (timeToMinutes(selectedEnd) <= timeToMinutes(selectedStart)) {
-      toast.error("End time must be after the start time.");
-      return;
-    }
-
+    const selectedEnd = minutesToTime(
+      timeToMinutes(selectedStart) + serviceDuration,
+    );
     const overlap = bookedSlots.find((slot) =>
       rangesOverlap(selectedStart, selectedEnd, slot.startTime, slot.endTime),
     );
@@ -168,11 +190,7 @@ export default function BookingForm({
           serviceId,
           appointmentDate,
           startTime: selectedStart,
-          endTime: selectedEnd,
           message,
-          userId,
-          userName,
-          userEmail,
         }),
       });
 
@@ -221,74 +239,57 @@ export default function BookingForm({
 
         <div>
           <p className="mb-1.5 block text-sm font-medium text-purple-950">
-            Preferred Time
+            Preferred Time Slot
           </p>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label
-                htmlFor="startTime"
-                className="mb-1 block text-xs text-purple-500"
+          <select
+            id="startTime"
+            name="startTime"
+            required
+            value={startTime}
+            onChange={(event) => setStartTime(event.target.value)}
+            disabled={isSubmitting || !date || !hasAvailableSlots}
+            className={fieldClassName}
+          >
+            <option value="">
+              {date ? "Select a time slot" : "Choose a date first"}
+            </option>
+            {slotOptions.map((slot) => (
+              <option
+                key={slot.start}
+                value={slot.start}
+                disabled={Boolean(slot.conflict)}
               >
-                From
-              </label>
-              <input
-                id="startTime"
-                name="startTime"
-                type="time"
-                required
-                value={startTime}
-                onChange={(event) => setStartTime(event.target.value)}
-                disabled={isSubmitting}
-                className={fieldClassName}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="endTime"
-                className="mb-1 block text-xs text-purple-500"
-              >
-                To
-              </label>
-              <input
-                id="endTime"
-                name="endTime"
-                type="time"
-                required
-                value={endTime}
-                onChange={(event) => setEndTime(event.target.value)}
-                disabled={isSubmitting}
-                className={fieldClassName}
-              />
-            </div>
-          </div>
+                {slot.start} - {slot.end}
+                {slot.conflict ? " (booked)" : ""}
+              </option>
+            ))}
+          </select>
 
           {isCheckingSlots ? (
             <p className="mt-1.5 text-xs text-purple-400">
               Checking availability...
+            </p>
+          ) : date && !hasAvailableSlots ? (
+            <p className="mt-1.5 text-xs font-medium text-red-600">
+              No slots are available for this date. Choose another date.
             </p>
           ) : conflictingSlot ? (
             <p className="mt-1.5 text-xs font-medium text-red-600">
               Overlaps with {conflictingSlot.startTime} -{" "}
               {conflictingSlot.endTime}. Choose another time.
             </p>
-          ) : hasInvalidRange ? (
-            <p className="mt-1.5 text-xs font-medium text-red-600">
-              End time must be after the start time.
-            </p>
           ) : (
             <p className="mt-1.5 text-xs text-purple-400">
-              Pick any start and end time that works for you.
+              Each appointment lasts about {serviceDuration} minutes.
             </p>
           )}
 
-          {bookedMinutes > 0 ? (
-            <p className="mt-2 text-sm font-semibold text-purple-900">
-              Estimated total: {estimatedTotal.toLocaleString()}
-              <span className="ml-2 text-xs font-normal text-purple-500">
-                {bookedMinutes} min × {hourlyRate.toLocaleString()}/hr
-              </span>
-            </p>
-          ) : null}
+          <p className="mt-2 text-sm font-semibold text-purple-900">
+            Estimated total: {estimatedTotal.toLocaleString()}
+            <span className="ml-2 text-xs font-normal text-purple-500">
+              {serviceDuration} min × {hourlyRate.toLocaleString()}/hr
+            </span>
+          </p>
 
           {date ? (
             <div className="mt-3 rounded-lg border border-purple-100 bg-purple-50/60 p-3">
@@ -337,7 +338,14 @@ export default function BookingForm({
         <Button
           type="submit"
           size="lg"
-          disabled={!isSignedIn || isSubmitting || Boolean(conflictingSlot) || hasInvalidRange}
+          disabled={
+            !isSignedIn ||
+            isSubmitting ||
+            !date ||
+            !startTime ||
+            Boolean(conflictingSlot) ||
+            !hasAvailableSlots
+          }
           className="h-11 w-full rounded-lg bg-purple-900 text-white hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? "Submitting..." : "Confirm Appointment"}

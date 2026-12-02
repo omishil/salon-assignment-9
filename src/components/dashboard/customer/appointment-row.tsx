@@ -35,6 +35,7 @@ export default function AppointmentRow({
   showActions?: boolean;
 }) {
   const isCancelled = appointment.appointmentStatus === "Cancelled";
+  const isPending = appointment.appointmentStatus === "Pending";
   const canPay =
     appointment.appointmentStatus === "Confirmed" &&
     appointment.paymentStatus === "Unpaid";
@@ -77,39 +78,38 @@ export default function AppointmentRow({
               className="w-full"
             />
             {showActions ? (
-              isCancelled ? (
-                <CancelledLabel className="w-full" />
-              ) : (
-                <>
+              <>
+                {isCancelled ? <CancelledLabel className="w-full" /> : null}
+                {isPending ? (
                   <CancelBookingDialog
                     apiUrl={apiUrl}
                     appointment={appointment}
                     token={token}
                   />
-                  {canPay ? (
-                    <form
-                      action="/api/checkout_sessions"
-                      method="post"
-                      className="w-full"
+                ) : null}
+                {canPay ? (
+                  <form
+                    action="/api/checkout_sessions"
+                    method="post"
+                    className="w-full"
+                  >
+                    <input
+                      type="hidden"
+                      name="appointmentId"
+                      value={appointment._id}
+                    />
+                    <Button
+                      type="submit"
+                      size="xs"
+                      variant="secondary"
+                      className="w-full justify-center text-[10px]"
                     >
-                      <input
-                        type="hidden"
-                        name="appointmentId"
-                        value={appointment._id}
-                      />
-                      <Button
-                        type="submit"
-                        size="xs"
-                        variant="secondary"
-                        className="w-full justify-center text-[10px]"
-                      >
-                        <CreditCard />
-                        Pay Now
-                      </Button>
-                    </form>
-                  ) : null}
-                </>
-              )
+                      <CreditCard />
+                      Pay Now
+                    </Button>
+                  </form>
+                ) : null}
+              </>
             ) : null}
           </div>
         </div>
@@ -152,30 +152,29 @@ export default function AppointmentRow({
 
       {showActions ? (
         <td className="hidden px-5 py-4 md:table-cell">
-          {isCancelled ? (
-            <CancelledLabel />
-          ) : (
-            <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col items-start gap-2">
+            {isCancelled ? <CancelledLabel /> : null}
+            {isPending ? (
               <CancelBookingDialog
                 apiUrl={apiUrl}
                 appointment={appointment}
                 token={token}
               />
-              {canPay ? (
-                <form action="/api/checkout_sessions" method="post">
-                  <input
-                    type="hidden"
-                    name="appointmentId"
-                    value={appointment._id}
-                  />
-                  <Button type="submit" size="sm" variant="secondary">
-                    <CreditCard />
-                    Pay Now
-                  </Button>
-                </form>
-              ) : null}
-            </div>
-          )}
+            ) : null}
+            {canPay ? (
+              <form action="/api/checkout_sessions" method="post">
+                <input
+                  type="hidden"
+                  name="appointmentId"
+                  value={appointment._id}
+                />
+                <Button type="submit" size="sm" variant="secondary">
+                  <CreditCard />
+                  Pay Now
+                </Button>
+              </form>
+            ) : null}
+          </div>
         </td>
       ) : null}
     </tr>

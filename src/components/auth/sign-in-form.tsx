@@ -10,7 +10,11 @@ import GoogleButton from "@/components/auth/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-export default function SignInForm() {
+export default function SignInForm({
+  redirectTo,
+}: {
+  redirectTo?: string | null;
+}) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -45,7 +49,7 @@ export default function SignInForm() {
     }
 
     toast.success("Welcome back");
-    router.push("/");
+    router.push(redirectTo ?? "/");
     router.refresh();
   }
 

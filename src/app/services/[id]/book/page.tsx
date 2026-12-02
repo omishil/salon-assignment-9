@@ -6,7 +6,7 @@ import { ArrowLeft, Clock3, Tag } from "lucide-react";
 
 import BookingForm from "@/components/appointments/booking-form";
 import type { Service } from "@/components/services/service-card";
-import { requireActiveUser } from "@/lib/auth-guards";
+import { requireRole } from "@/lib/auth-guards";
 
 export const metadata: Metadata = {
   title: "Book Appointment",
@@ -42,7 +42,7 @@ export default async function BookAppointmentPage({
     notFound();
   }
 
-  const session = await requireActiveUser();
+  const session = await requireRole("customer");
   const minDate = new Date().toISOString().slice(0, 10);
 
   return (
@@ -118,6 +118,7 @@ export default async function BookAppointmentPage({
             serviceId={service._id}
             serviceName={service.serviceName}
             hourlyRate={service.price}
+            serviceDuration={service.duration}
             apiUrl={API_URL}
             token={session.session.token}
             userId={session.user.id}
