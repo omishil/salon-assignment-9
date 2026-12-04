@@ -3,13 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   CalendarDays,
+  CircleAlert,
   LayoutDashboard,
   Sparkles,
   UserRound,
 } from "lucide-react";
 
 import type { Appointment } from "@/components/dashboard/shared/appointment-badges";
-import AppointmentRow from "@/components/dashboard/customer/appointment-row";
 import AppointmentSummaryCards from "@/components/dashboard/customer/appointment-summary-cards";
 import BookingsTable from "@/components/dashboard/customer/bookings-table";
 import ProfilePanel from "@/components/dashboard/shared/profile-panel";
@@ -45,14 +45,37 @@ const sidebarLinks = [
   },
 ];
 
+const paymentErrorMessages: Record<string, string> = {
+  "customer-only": "Only customers can pay for appointments.",
+  "invalid-appointment":
+    "We could not identify that appointment. Please open My Bookings and try again.",
+  "appointment-not-found":
+    "That appointment no longer exists. Please choose another confirmed appointment.",
+  "appointment-forbidden":
+    "You can only pay for your own appointments.",
+  "appointment-not-confirmed":
+    "Only confirmed appointments can be paid. Please wait for the salon to confirm it.",
+  "appointment-already-paid": "This appointment has already been paid.",
+  "appointment-unavailable":
+    "We could not load your appointments. Please try again in a moment.",
+  "invalid-amount":
+    "This appointment does not have a valid amount. Please contact the salon.",
+  "checkout-failed":
+    "We could not start the payment. Please try again.",
+};
+
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; paymentError?: string }>;
 }) {
-  const { view } = await searchParams;
+  const { view, paymentError } = await searchParams;
   const activeView =
     view === "bookings" || view === "profile" ? view : "overview";
+  const paymentErrorMessage = paymentError
+    ? paymentErrorMessages[paymentError] ??
+      "We could not start the payment. Please try again."
+    : null;
 
   const session = await requireActiveUser();
 
@@ -129,6 +152,16 @@ export default async function DashboardPage({
           </p>
         </div>
 
+        {paymentErrorMessage ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-relaxed text-rose-700"
+          >
+            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+            <p>{paymentErrorMessage}</p>
+          </div>
+        ) : null}
+
         {activeView === "bookings" ? (
           <BookingsTable
             appointments={appointments}
@@ -138,71 +171,7 @@ export default async function DashboardPage({
         ) : activeView === "profile" ? (
           <ProfilePanel user={profileUser} />
         ) : (
-          <div className="space-y-6">
-            <AppointmentSummaryCards appointments={appointments} />
-
-            <div className="overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-sm">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-purple-100 px-5 py-4">
-                <div>
-                  <h2 className="font-display text-lg font-semibold text-purple-950">
-                    Overview
-                  </h2>
-                  <p className="mt-1 text-sm text-purple-700/70">
-                    Salon services you have booked.
-                  </p>
-                </div>
-                <span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-700">
-                  {appointments.length}{" "}
-                  {appointments.length === 1 ? "booking" : "bookings"}
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs sm:text-sm">
-                  <thead className="bg-purple-50/60 text-[10px] font-semibold uppercase tracking-wide text-purple-400 sm:text-[11px]">
-                    <tr>
-                      <th className="px-4 py-3 sm:px-5">Service</th>
-                      <th className="hidden px-5 py-3 md:table-cell">Category</th>
-                      <th className="hidden px-5 py-3 md:table-cell">Date</th>
-                      <th className="hidden px-5 py-3 md:table-cell">Time</th>
-                      <th className="hidden px-5 py-3 md:table-cell">Price</th>
-                      <th className="hidden px-5 py-3 md:table-cell">
-                        Appointment
-                      </th>
-                      <th className="hidden px-5 py-3 md:table-cell">Payment</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-purple-50">
-                    {appointments.length ? (
-                      appointments.map((appointment) => (
-                        <AppointmentRow
-                          key={appointment._id}
-                          appointment={appointment}
-                          apiUrl={API_URL}
-                          token={session.session.token}
-                        />
-                      ))
-                    ) : (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          className="px-5 py-12 text-center text-purple-700/70"
-                        >
-                          No bookings yet.{" "}
-                          <Link
-                            href="/services"
-                            className="font-semibold text-purple-800 underline underline-offset-4"
-                          >
-                            Browse services
-                          </Link>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+          <AppointmentSummaryCards appointments={appointments} />
         )}
       </section>
     </main>

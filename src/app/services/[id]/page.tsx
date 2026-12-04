@@ -14,7 +14,7 @@ import {
 
 import type { Service } from "@/components/services/service-card";
 import { Button } from "@/components/ui/button";
-import { getAuthSession } from "@/lib/auth-guards";
+import { requireActiveUser } from "@/lib/auth-guards";
 import { ADMIN_DASHBOARD } from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -37,8 +37,8 @@ export default async function ServiceDetailPage({
   await connection();
 
   const { id } = await params;
-  const session = await getAuthSession();
-  const isAdmin = session?.user?.role === "admin";
+  const session = await requireActiveUser();
+  const isAdmin = session.user.role === "admin";
 
   let service: Service | undefined;
 

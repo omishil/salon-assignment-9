@@ -27,23 +27,17 @@ function isValidHttpUrl(value: string) {
   }
 }
 
-export async function createService(
-  formData: FormData,
-): Promise<CreateServiceResult> {
-  const session = await auth.api.getSession({ headers: await headers() });
+type ParsedServicePayload = {
+  serviceName: string;
+  category: ServiceCategory;
+  description: string;
+  price: number;
+  duration: number;
+  image: string;
+  status: "Active" | "Inactive";
+};
 
-  if (!session) {
-    return { success: false, message: "You must be signed in to add a service." };
-  }
-
-  if (isBlockedSession(session)) {
-    return { success: false, message: "Your account is blocked." };
-  }
-
-  if (session.user.role !== "admin") {
-    return { success: false, message: "Only admins can add services." };
-  }
-
+function parseServiceFormData(formData: FormData) {
   const serviceName = String(formData.get("serviceName") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -77,24 +71,51 @@ export async function createService(
   }
 
   if (errors.length > 0) {
-    return { success: false, message: errors.join(" ") };
+    return { ok: false as const, message: errors.join(" ") };
   }
 
-  const service = {
-    serviceName,
-    category: category as ServiceCategory,
-    description,
-    price,
-    duration,
-    image,
-    status,
+  return {
+    ok: true as const,
+    service: {
+      serviceName,
+      category: category as ServiceCategory,
+      description,
+      price,
+      duration,
+      image,
+      status: status as ParsedServicePayload["status"],
+    } satisfies ParsedServicePayload,
   };
+}
+
+export async function createService(
+  formData: FormData,
+): Promise<CreateServiceResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return { success: false, message: "You must be signed in to add a service." };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
+  if (session.user.role !== "admin") {
+    return { success: false, message: "Only admins can add services." };
+  }
+
+  const parsed = parseServiceFormData(formData);
+
+  if (!parsed.ok) {
+    return { success: false, message: parsed.message };
+  }
 
   try {
     const response = await authfetch(`${API_URL}/services`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(service),
+      body: JSON.stringify(parsed.service),
       cache: "no-store",
     });
 
@@ -114,6 +135,72 @@ export async function createService(
     revalidatePath("/services");
 
     return { success: true, message: "Service added successfully." };
+  } catch {
+    return {
+      success: false,
+      message: "Could not reach the salon service API. Please try again.",
+    };
+  }
+}
+
+export async function updateService(
+  id: string,
+  formData: FormData,
+): Promise<CreateServiceResult> {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    return {
+      success: false,
+      message: "You must be signed in to update a service.",
+    };
+  }
+
+  if (isBlockedSession(session)) {
+    return { success: false, message: "Your account is blocked." };
+  }
+
+  if (session.user.role !== "admin") {
+    return { success: false, message: "Only admins can update services." };
+  }
+
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return { success: false, message: "Invalid service id." };
+  }
+
+  const parsed = parseServiceFormData(formData);
+
+  if (!parsed.ok) {
+    return { success: false, message: parsed.message };
+  }
+
+  try {
+    const response = await authfetch(
+      `${API_URL}/services/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.service),
+        cache: "no-store",
+      },
+    );
+
+    const payload = (await response.json()) as {
+      success?: boolean;
+      message?: string;
+    };
+
+    if (!response.ok || !payload.success) {
+      return {
+        success: false,
+        message: payload.message ?? "Failed to update service.",
+      };
+    }
+
+    revalidatePath(ADMIN_DASHBOARD);
+    revalidatePath("/services");
+
+    return { success: true, message: "Service updated successfully." };
   } catch {
     return {
       success: false,

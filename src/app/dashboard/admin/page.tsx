@@ -104,9 +104,9 @@ const adminViews: AdminNavItem[] = [
 export default async function AdminDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; id?: string }>;
 }) {
-  const { view } = await searchParams;
+  const { view, id } = await searchParams;
   const activeView: AdminView =
     adminViews.find((item) => item.key === view)?.key ?? "overview";
   const activeOption =
@@ -118,7 +118,7 @@ export default async function AdminDashboardPage({
 
   let services: Service[] = [];
 
-  if (activeView === "services") {
+  if (activeView === "services" || (activeView === "add-service" && id)) {
     try {
       const api = `${API_URL}/services`;
       const res = await authfetch(api);
@@ -134,6 +134,11 @@ export default async function AdminDashboardPage({
       services = [];
     }
   }
+
+  const editingService =
+    activeView === "add-service" && id
+      ? services.find((service) => service._id === id)
+      : undefined;
 
   let appointments: Appointment[] = [];
   let appointmentsUnavailable = false;
@@ -381,7 +386,10 @@ export default async function AdminDashboardPage({
         ) : activeView === "services" ? (
           <ManageServices services={services} />
         ) : activeView === "add-service" ? (
-          <AddServiceForm />
+          <AddServiceForm
+            key={editingService?._id ?? "new-service"}
+            service={editingService}
+          />
         ) : activeView === "appointments" ? (
           <ManageAppointments
             appointments={appointments}

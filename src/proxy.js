@@ -25,5 +25,6 @@ export const config = {
     "/services/:id",
     "/services/:id/book",
     "/success",
+    "/cancel",
   ],
 };

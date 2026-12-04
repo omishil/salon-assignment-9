@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { EllipsisVertical, Plus } from "lucide-react";
+import { EllipsisVertical, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -181,6 +181,14 @@ export default function ManageServices({ services }: { services: Service[] }) {
                             }}
                           >
                             Deactivate
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={`${ADMIN_DASHBOARD}?view=add-service&id=${service._id}`}
+                            >
+                              <Pencil className="size-4" />
+                              Edit service
+                            </Link>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

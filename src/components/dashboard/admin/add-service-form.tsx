@@ -1,11 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { CircleAlert, CheckCircle2, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { createService } from "@/app/dashboard/admin/actions";
+import {
+  createService,
+  updateService,
+} from "@/app/dashboard/admin/actions";
 import { Button } from "@/components/ui/button";
+import type { Service } from "@/components/services/service-card";
 import {
   SERVICE_CATEGORIES,
   type ServiceCategory,
@@ -18,16 +23,6 @@ const textareaClassName =
   "mt-2 min-h-28 w-full rounded-xl border border-purple-200 bg-[#fdfbff] px-3.5 py-3 text-sm text-purple-950 outline-none transition placeholder:text-purple-300 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-500/10 disabled:cursor-not-allowed disabled:opacity-60";
 
 type ServiceStatus = "Active" | "Inactive";
-
-type CapturedServicePayload = {
-  serviceName: string;
-  category: ServiceCategory;
-  description: string;
-  price: number;
-  duration: number;
-  image: string;
-  status: ServiceStatus;
-};
 
 type FormErrors = Partial<
   Record<
@@ -42,26 +37,38 @@ type FormErrors = Partial<
   >
 >;
 
-export default function AddServiceForm() {
-  const [serviceName, setServiceName] = useState("");
-  const [category, setCategory] = useState<ServiceCategory | "">("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [duration, setDuration] = useState("");
-  const [status, setStatus] = useState<ServiceStatus>("Active");
-  const [imageUrl, setImageUrl] = useState("");
+export default function AddServiceForm({ service }: { service?: Service }) {
+  const router = useRouter();
+  const isEditing = Boolean(service);
+  const [serviceName, setServiceName] = useState(service?.serviceName ?? "");
+  const [category, setCategory] = useState<ServiceCategory | "">(
+    (service?.category as ServiceCategory | undefined) ?? "",
+  );
+  const [description, setDescription] = useState(service?.description ?? "");
+  const [price, setPrice] = useState(
+    service ? String(service.price) : "",
+  );
+  const [duration, setDuration] = useState(
+    service ? String(service.duration) : "",
+  );
+  const [status, setStatus] = useState<ServiceStatus>(
+    service?.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
+  );
+  const [imageUrl, setImageUrl] = useState(service?.image ?? "");
   const [errors, setErrors] = useState<FormErrors>({});
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   function resetForm() {
-    setServiceName("");
-    setCategory("");
-    setDescription("");
-    setPrice("");
-    setDuration("");
-    setStatus("Active");
-    setImageUrl("");
+    setServiceName(service?.serviceName ?? "");
+    setCategory((service?.category as ServiceCategory | undefined) ?? "");
+    setDescription(service?.description ?? "");
+    setPrice(service ? String(service.price) : "");
+    setDuration(service ? String(service.duration) : "");
+    setStatus(
+      service?.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
+    );
+    setImageUrl(service?.image ?? "");
     setErrors({});
     setSuccess("");
   }
@@ -130,32 +137,33 @@ export default function AddServiceForm() {
       return;
     }
 
-    const payload: CapturedServicePayload = {
-      serviceName: trimmedName,
-      category: trimmedCategory as ServiceCategory,
-      description: trimmedDescription,
-      price: parsedPrice,
-      duration: parsedDuration,
-      image: imageValue,
-      status: statusValue,
-    };
-
-    console.log("Captured service form data:", payload);
-
     setIsSubmitting(true);
     try {
-      const result = await createService(formData);
+      const result = service
+        ? await updateService(service._id, formData)
+        : await createService(formData);
 
       if (!result.success) {
         toast.error(result.message);
         return;
       }
 
-      resetForm();
       setSuccess(result.message);
-      toast.success("Service added successfully.");
+
+      if (service) {
+        toast.success(result.message);
+        router.refresh();
+      } else {
+        resetForm();
+        setSuccess(result.message);
+        toast.success("Service added successfully.");
+      }
     } catch {
-      toast.error("Failed to add service. Please try again.");
+      toast.error(
+        service
+          ? "Failed to update service. Please try again."
+          : "Failed to add service. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -165,10 +173,12 @@ export default function AddServiceForm() {
     <div className="overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-sm">
       <div className="border-b border-purple-100 px-5 py-4">
         <h2 className="font-display text-lg font-semibold text-purple-950">
-          Add / Update Service
+          {isEditing ? "Edit Service" : "Add Service"}
         </h2>
         <p className="mt-1 text-sm text-purple-700/70">
-          Add a new salon service to the menu.
+          {isEditing
+            ? "Update the details for this salon service."
+            : "Add a new salon service to the menu."}
         </p>
       </div>
 
@@ -386,7 +396,13 @@ export default function AddServiceForm() {
             disabled={isSubmitting}
             className="rounded-full bg-purple-900 px-6 text-white hover:bg-purple-800"
           >
-            {isSubmitting ? "Adding Service..." : "Add Service"}
+            {isSubmitting
+              ? isEditing
+                ? "Updating Service..."
+                : "Adding Service..."
+              : isEditing
+                ? "Update Service"
+                : "Add Service"}
           </Button>
           <Button
             type="button"

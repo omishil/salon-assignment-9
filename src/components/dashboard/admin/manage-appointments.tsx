@@ -435,9 +435,8 @@ export default function ManageAppointments({
                         : "Confirm appointment"}
                     </Button>
                   ) : null}
-                  {selected.paymentStatus !== "Paid" &&
-                  (selected.appointmentStatus === "Pending" ||
-                    selected.appointmentStatus === "Confirmed") ? (
+                  {selected.appointmentStatus === "Pending" ||
+                  selected.appointmentStatus === "Confirmed" ? (
                     <Button
                       type="button"
                       variant="destructive"

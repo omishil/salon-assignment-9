@@ -8,20 +8,16 @@ const globalForMongo = globalThis as typeof globalThis & {
   mongoClient?: MongoClient;
 };
 
-const client =
-  globalForMongo.mongoClient ?? new MongoClient(process.env.BETTER_AUTH_DB!);
-
-if (process.env.NODE_ENV !== "production") {
-  globalForMongo.mongoClient = client;
+if (!globalForMongo.mongoClient) {
+  globalForMongo.mongoClient = new MongoClient(process.env.BETTER_AUTH_DB!);
 }
 
+const client = globalForMongo.mongoClient;
 const db = client.db(process.env.MONGODB_DB ?? "salonbook");
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
-  database: mongodbAdapter(db, {
-    client,
-  }),
+  database: mongodbAdapter(db),
   user: {
     additionalFields: {
       phone: {

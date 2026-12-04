@@ -1,36 +1,140 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SalonBook — Salon Appointment Booking Platform
 
-## Getting Started
+SalonBook is a role-based salon appointment booking application where customers can browse salon services, book appointments, and pay for confirmed appointments through Stripe. Salon administrators can manage services, appointments, customers, and payment records from a dedicated dashboard.
 
-First, run the development server:
+## Live Website
+
+- **Client:** https://salon-kappa-six.vercel.app
+- **Server API:** https://salon-server-lemon.vercel.app
+
+## Repositories
+
+- **Client repository:** https://github.com/omishil/salon-assignment-9
+- **Server repository:** https://github.com/omishil/salon-server-side-
+
+## Important Features
+
+### Customer
+
+- Browse active salon services without signing in
+- Search services by name
+- Filter services by category
+- Sort services by price and duration
+- View service details
+- Submit appointment requests with a date, time slot, and optional message
+- View appointment status and payment status
+- Cancel pending appointment requests
+- Pay for confirmed appointments with Stripe Checkout
+- View appointment and payment history
+- Update profile name, phone number, and profile image
+
+### Admin
+
+- Secure admin dashboard with role-based access
+- Overview statistics for customers, services, appointments, and payments
+- Add, update, activate/deactivate, and delete salon services
+- View all appointment requests with customer details
+- Confirm pending appointments
+- Cancel pending or confirmed appointments
+- View registered customers
+- Block and unblock customers
+- View Stripe payment transactions
+- Update admin profile
+
+### Authentication and Security
+
+- Better Auth email/password authentication
+- Role-based route protection for customer and admin dashboards
+- Blocked users cannot access protected features
+- Server-side role verification on protected Express APIs
+- Sensitive configuration is stored in environment variables
+- Stripe webhook signature verification and idempotent transaction updates
+
+## Technology Stack
+
+- **Framework:** Next.js 16 (App Router)
+- **UI:** React 19, TypeScript, Tailwind CSS, Radix UI, Lucide icons, Sonner
+- **Authentication:** Better Auth
+- **Database:** MongoDB
+- **Payments:** Stripe Checkout and Stripe Webhooks
+- **API:** Express.js REST API (separate repository)
+
+## Installation
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/omishil/salon-assignment-9.git
+cd salon-assignment-9
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create a `.env` file in the project root. See [Required Environment Variables](#required-environment-variables).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How to Run the Project Locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Start the SalonBook server from the server repository:
 
-## Learn More
+```bash
+cd salon-server-side-
+npm install
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+The server runs on `http://localhost:5000` by default.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Start the Next.js client:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd salon-assignment-9
+npm run dev
+```
 
-## Deploy on Vercel
+3. Open `http://localhost:3000`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. For local Stripe webhook testing, run the Stripe CLI from a separate terminal:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+stripe listen --forward-to localhost:5000/stripe/webhook
+```
+
+Copy the webhook signing secret printed by the Stripe CLI into the server `.env` as `STRIPE_WEBHOOK_SECRET`, then restart the server.
+
+## Required Environment Variables
+
+Only variable names are listed here. Never commit real values.
+
+| Variable | Purpose |
+| --- | --- |
+| `BETTER_AUTH_SECRET` | Secret used by Better Auth |
+| `BETTER_AUTH_URL` | Public URL of the client application |
+| `BETTER_AUTH_DB` | MongoDB connection string used by Better Auth and profile data |
+| `MONGODB_DB` | MongoDB database name (optional, defaults to `salonbook`) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key |
+| `STRIPE_SECRET_KEY` | Stripe secret key used for Checkout session creation |
+| `SALON_API_URL` | Base URL of the Express server API |
+| `STRIPE_CURRENCY` | Currency used for Stripe Checkout (optional, defaults to `usd`) |
+
+The server repository requires its own environment variables, including `MONGODB_USER`, `MONGODB_PASS`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`.
+
+## Stripe Webhook
+
+The Express server exposes `POST /stripe/webhook`. The Stripe Dashboard endpoint should subscribe to:
+
+- `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
+
+The webhook verifies the Stripe signature using `STRIPE_WEBHOOK_SECRET` and updates the matching transaction and confirmed appointment. Checkout amounts are read from the appointment record, never from the browser.
+
+## Project Structure
+
+```text
+src/
+  app/                  Next.js pages and server routes
+  components/           Shared UI and dashboard components
+  lib/                  Authentication, API, Stripe, and data helpers
+  proxy.js              Route protection for private pages
+```
+
+## Admin Evaluation
+
+A pre-created admin account is used for evaluation. The admin email and password are provided separately in the assignment submission.
