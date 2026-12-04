@@ -122,8 +122,9 @@ The Express server exposes `POST /stripe/webhook`. The Stripe Dashboard endpoint
 - `checkout.session.completed`
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
+- `checkout.session.expired`
 
-The webhook verifies the Stripe signature using `STRIPE_WEBHOOK_SECRET` and updates the matching transaction and confirmed appointment. Checkout amounts are read from the appointment record, never from the browser.
+The webhook verifies the Stripe signature using `STRIPE_WEBHOOK_SECRET` and is the **single writer** of payment state: it creates the transaction record and marks the confirmed appointment as paid. `POST /payments` is read-only and never changes payment status. `checkout.session.expired` records abandoned checkouts without changing the appointment, so the customer can start a new checkout. Checkout amounts are read from the appointment record, never from the browser.
 
 ## Project Structure
 

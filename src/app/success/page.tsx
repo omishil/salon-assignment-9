@@ -20,13 +20,10 @@ export const metadata: Metadata = {
 
 const API_URL = process.env.SALON_API_URL ?? "http://localhost:5000";
 
-type PaymentResponse = {
+type PaymentStatusResponse = {
   success?: boolean;
-  duplicate?: boolean;
-  data?: {
-    _id?: string;
-    paymentStatus?: string;
-  } | null;
+  status?: "paid" | "pending";
+  pending?: boolean;
 };
 
 function formatAmount(amount: number | null, currency: string | null) {
@@ -40,31 +37,30 @@ function formatAmount(amount: number | null, currency: string | null) {
   }).format(amount / 100);
 }
 
-async function registerPayment(
+async function fetchPaymentStatus(
   sessionId: string,
-  userId: string,
-): Promise<PaymentResponse | null> {
+): Promise<"paid" | "pending" | "unknown"> {
   try {
     const response = await authfetch(`${API_URL}/payments`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ sessionId, userId }),
+      body: JSON.stringify({ sessionId }),
       cache: "no-store",
     });
 
     const payload = (await response.json().catch(() => null)) as
-      | PaymentResponse
+      | PaymentStatusResponse
       | null;
 
     if (!response.ok || !payload?.success) {
-      return null;
+      return "unknown";
     }
 
-    return payload;
+    return payload.status === "paid" ? "paid" : "pending";
   } catch {
-    return null;
+    return "unknown";
   }
 }
 
@@ -165,10 +161,7 @@ export default async function SuccessPage({
     );
   }
 
-  const paymentResult = await registerPayment(
-    checkoutSession.id,
-    authSession.user.id,
-  );
+  const paymentState = await fetchPaymentStatus(checkoutSession.id);
 
   const email =
     checkoutSession.customer_details?.email ??
@@ -259,9 +252,20 @@ export default async function SuccessPage({
           </div>
         ) : null}
 
-        {!paymentResult ? (
+        {paymentState === "pending" ? (
           <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
-            We couldn&apos;t update your booking status automatically. Refresh
+            Payment received. We&apos;re finalizing your booking — it will show
+            as paid once our payment webhook finishes.{" "}
+            <Link
+              href={`/success?session_id=${checkoutSession.id}`}
+              className="font-semibold underline underline-offset-2"
+            >
+              Refresh status
+            </Link>
+          </p>
+        ) : paymentState === "unknown" ? (
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
+            We couldn&apos;t confirm your booking status automatically. Refresh
             this page to try again.
           </p>
         ) : null}
