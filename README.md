@@ -108,6 +108,8 @@ Only variable names are listed here. Never commit real values.
 | `BETTER_AUTH_URL` | Public URL of the client application |
 | `BETTER_AUTH_DB` | MongoDB connection string used by Better Auth and profile data |
 | `MONGODB_DB` | MongoDB database name (optional, defaults to `salonbook`) |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID for Google sign in/up |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret for Google sign in/up |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key |
 | `STRIPE_SECRET_KEY` | Stripe secret key used for Checkout session creation |
 | `SALON_API_URL` | Base URL of the Express server API |

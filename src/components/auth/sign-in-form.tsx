@@ -113,7 +113,7 @@ export default function SignInForm({
         <span className="relative bg-white px-3">or continue with</span>
       </div>
 
-      <GoogleButton />
+      <GoogleButton redirectTo={redirectTo} disabled={isSubmitting} />
     </form>
   );
 }

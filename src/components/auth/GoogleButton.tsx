@@ -1,4 +1,10 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
 
 function GoogleIcon() {
   return (
@@ -28,16 +34,45 @@ function GoogleIcon() {
   );
 }
 
-export default function GoogleButton() {
+type GoogleButtonProps = {
+  redirectTo?: string | null;
+  disabled?: boolean;
+};
+
+export default function GoogleButton({
+  redirectTo,
+  disabled = false,
+}: GoogleButtonProps) {
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleGoogleSignIn() {
+    if (isLoading || disabled) return;
+
+    setIsLoading(true);
+
+    const { error } = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: redirectTo ?? "/",
+      errorCallbackURL: "/signin",
+    });
+
+    if (error) {
+      setIsLoading(false);
+      toast.error(error.message || "Could not continue with Google");
+    }
+  }
+
   return (
     <Button
       type="button"
       variant="outline"
       size="lg"
+      disabled={disabled || isLoading}
+      onClick={handleGoogleSignIn}
       className="h-11 w-full rounded-full border-purple-200 bg-white text-purple-950 hover:bg-purple-50 hover:text-purple-950"
     >
       <GoogleIcon />
-      Continue with Google
+      {isLoading ? "Redirecting..." : "Continue with Google"}
     </Button>
   );
 }
