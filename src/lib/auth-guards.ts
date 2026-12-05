@@ -1,15 +1,16 @@
-import { cache } from "react";
+﻿import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/lib/auth";
+import { auth, connectMongo } from "@/lib/auth";
 import { UNAUTHORIZED } from "@/lib/routes";
 
 type AuthSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 
-export const getAuthSession = cache(async () =>
-  auth.api.getSession({ headers: await headers() }),
-);
+export const getAuthSession = cache(async () => {
+  await connectMongo();
+  return auth.api.getSession({ headers: await headers() });
+});
 
 export function isBlockedSession(session: AuthSession): boolean {
   if (!session?.user) return false;

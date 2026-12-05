@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
-import { auth } from "@/lib/auth";
+import { auth, connectMongo } from "@/lib/auth";
 import { authfetch } from "@/lib/auth-fetch";
 import { isBlockedSession } from "@/lib/auth-guards";
 import { ADMIN_DASHBOARD, CUSTOMER_DASHBOARD } from "@/lib/routes";
@@ -91,6 +91,7 @@ function parseServiceFormData(formData: FormData) {
 export async function createService(
   formData: FormData,
 ): Promise<CreateServiceResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -147,6 +148,7 @@ export async function updateService(
   id: string,
   formData: FormData,
 ): Promise<CreateServiceResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -214,6 +216,7 @@ export type DeleteServiceResult =
   | { success: false; message: string };
 
 export async function deleteService(id: string): Promise<DeleteServiceResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -275,6 +278,7 @@ export async function updateServiceStatus(
   id: string,
   status: ServiceStatus,
 ): Promise<UpdateServiceStatusResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -342,6 +346,7 @@ export type AppointmentActionResult =
 export async function confirmAppointment(
   id: string,
 ): Promise<AppointmentActionResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -396,6 +401,7 @@ export async function confirmAppointment(
 export async function cancelAppointmentAsAdmin(
   id: string,
 ): Promise<AppointmentActionResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -455,6 +461,7 @@ async function getManagedUser(userId: string) {
   if (!userId || typeof userId !== "string") return null;
 
   try {
+    await connectMongo();
     const user = await auth.api.getUser({
       query: { id: userId },
       headers: await headers(),
@@ -469,6 +476,7 @@ export async function blockUser(
   userId: string,
   reason?: string,
 ): Promise<UserActionResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -502,6 +510,7 @@ export async function blockUser(
   }
 
   try {
+    await connectMongo();
     await auth.api.banUser({
       body: {
         userId,
@@ -522,6 +531,7 @@ export async function blockUser(
 export async function unblockUser(
   userId: string,
 ): Promise<UserActionResult> {
+  await connectMongo();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {
@@ -551,6 +561,7 @@ export async function unblockUser(
   }
 
   try {
+    await connectMongo();
     await auth.api.unbanUser({
       body: { userId },
       headers: await headers(),
