@@ -32,7 +32,7 @@ SalonBook is a role-based salon appointment booking application where customers 
 
 - Secure admin dashboard with role-based access
 - Overview statistics for customers, services, appointments, and payments
-- Add, update, activate/deactivate, and delete salon services
+- Add, update, activate/deactivate, and delete salon services (service images uploaded via ImgBB)
 - View all appointment requests with customer details
 - Confirm pending appointments
 - Cancel pending or confirmed appointments
@@ -43,7 +43,9 @@ SalonBook is a role-based salon appointment booking application where customers 
 
 ### Authentication and Security
 
-- Better Auth email/password authentication
+- Better Auth email/password authentication and Google sign in/sign up
+- Password policy for email sign up: minimum 6 characters with at least one uppercase and one lowercase letter
+- Role-based redirect after sign in/registration
 - Role-based route protection for customer and admin dashboards
 - Blocked users cannot access protected features
 - Server-side role verification on protected Express APIs
@@ -57,6 +59,7 @@ SalonBook is a role-based salon appointment booking application where customers 
 - **Authentication:** Better Auth
 - **Database:** MongoDB
 - **Payments:** Stripe Checkout and Stripe Webhooks
+- **Image Hosting:** ImgBB (service image uploads via server API)
 - **API:** Express.js REST API (separate repository)
 
 ## Installation
@@ -112,7 +115,8 @@ Only variable names are listed here. Never commit real values.
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client secret for Google sign in/up |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe publishable key |
 | `STRIPE_SECRET_KEY` | Stripe secret key used for Checkout session creation |
-| `SALON_API_URL` | Base URL of the Express server API |
+| `SALON_API_URL` | Base URL of the Express server API (server-side) |
+| `NEXT_PUBLIC_SALON_API_URL` | Base URL of the Express server API (client-side image uploads) |
 | `STRIPE_CURRENCY` | Currency used for Stripe Checkout (optional, defaults to `usd`) |
 
 The server repository requires its own environment variables, including `MONGODB_USER`, `MONGODB_PASS`, `STRIPE_SECRET_KEY`, and `STRIPE_WEBHOOK_SECRET`.

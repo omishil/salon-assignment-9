@@ -175,17 +175,16 @@ export default function ManageAppointments({
       </div>
 
       {visibleAppointments.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+        <div>
+          <table className="w-full table-fixed text-left text-xs sm:text-sm">
             <thead className="bg-purple-50/60 text-[10px] font-semibold uppercase tracking-wide text-purple-400 sm:text-[11px]">
               <tr>
                 <th className="px-4 py-3 sm:px-5">Customer</th>
                 <th className="hidden px-5 py-3 md:table-cell">Service</th>
                 <th className="hidden px-5 py-3 lg:table-cell">Appointment</th>
                 <th className="hidden px-5 py-3 sm:table-cell">Price</th>
-                <th className="hidden px-5 py-3 sm:table-cell">Status</th>
                 <th className="hidden px-5 py-3 lg:table-cell">Requested</th>
-                <th className="px-4 py-3 sm:px-5">Actions</th>
+                <th className="px-4 py-3 sm:px-5">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-purple-50">
@@ -195,39 +194,20 @@ export default function ManageAppointments({
                   className="align-top text-purple-800"
                 >
                   <td className="px-4 py-4 sm:px-5">
-                    <div className="flex items-start justify-between gap-3 md:block">
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-purple-950 sm:text-sm">
-                          {appointment.userName || "Unknown customer"}
-                        </p>
-                        <p className="mt-1 flex items-center gap-1 text-[11px] text-purple-500">
-                          <Mail className="size-3 shrink-0" />
-                          <span className="truncate">
-                            {appointment.userEmail || "No email on file"}
-                          </span>
-                        </p>
-                        <div className="mt-1.5 space-y-1 text-[11px] text-purple-500 md:hidden">
-                          <p>
-                            {appointment.serviceName} · {appointment.category}
-                          </p>
-                          <p>
-                            {formatDate(appointment.appointmentDate)} ·{" "}
-                            {appointment.startTime} - {appointment.endTime}
-                          </p>
-                          <p>{appointment.price.toLocaleString()}</p>
-                        </div>
-                      </div>
-                      <div className="flex w-28 shrink-0 flex-col items-stretch gap-1.5 md:hidden">
-                        <StatusBadge
-                          status={appointment.appointmentStatus}
-                          styles={appointmentStatusStyles}
-                          className="w-full"
-                        />
-                        <StatusBadge
-                          status={appointment.paymentStatus}
-                          styles={paymentStatusStyles}
-                          className="w-full"
-                        />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-purple-950 sm:text-sm">
+                        {appointment.userName || "Unknown customer"}
+                      </p>
+                      <p className="mt-1 flex items-center gap-1 text-[11px] text-purple-500">
+                        <Mail className="size-3 shrink-0" />
+                        <span className="truncate">
+                          {appointment.userEmail || "No email on file"}
+                        </span>
+                      </p>
+                      <div className="mt-1.5 space-y-1 text-[11px] text-purple-500 md:hidden">
+                        <p>{appointment.serviceName} - {appointment.category}</p>
+                        <p>{formatDate(appointment.appointmentDate)} - {appointment.startTime} - {appointment.endTime}</p>
+                        <p>{appointment.price.toLocaleString()}</p>
                       </div>
                     </div>
                   </td>
@@ -258,32 +238,18 @@ export default function ManageAppointments({
                       </span>
                     ) : null}
                   </td>
-                  <td className="hidden px-5 py-4 sm:table-cell">
-                    <div className="flex flex-col items-start gap-1.5">
-                      <StatusBadge
-                        status={appointment.appointmentStatus}
-                        styles={appointmentStatusStyles}
-                      />
-                      <StatusBadge
-                        status={appointment.paymentStatus}
-                        styles={paymentStatusStyles}
-                      />
-                    </div>
-                  </td>
                   <td className="hidden px-5 py-4 text-purple-700/80 lg:table-cell">
                     {formatDateTime(appointment.createdAt)}
                   </td>
                   <td className="px-4 py-4 sm:px-5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setSelected(appointment)}
-                      aria-label={`View details for ${appointment.serviceName}`}
-                    >
-                      <Eye />
-                      <span className="hidden sm:inline">View</span>
-                    </Button>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <StatusBadge status={appointment.appointmentStatus} styles={appointmentStatusStyles} className="w-24 sm:w-28" />
+                      <StatusBadge status={appointment.paymentStatus} styles={paymentStatusStyles} className="w-24 sm:w-28" />
+                      <Button type="button" size="xs" variant="outline" className="mt-1 w-24 justify-center sm:w-28" onClick={() => setSelected(appointment)} aria-label={`View details for ${appointment.serviceName}`}>
+                        <Eye />
+                        <span className="hidden sm:inline">View</span>
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}

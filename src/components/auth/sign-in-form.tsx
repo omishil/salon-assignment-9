@@ -49,7 +49,7 @@ export default function SignInForm({
     }
 
     toast.success("Welcome back");
-    router.push(redirectTo ?? "/");
+    router.push(redirectTo ?? "/dashboard");
     router.refresh();
   }
 

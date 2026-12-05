@@ -31,6 +31,16 @@ export default function SignUpForm({
     const password = String(formData.get("password") ?? "");
     const confirmPassword = String(formData.get("confirm-password") ?? "");
 
+    if (password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+
+    if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
+      toast.error("Password must include at least one uppercase and one lowercase letter");
+      return;
+    }
+
     if (password !== confirmPassword) {
       toast.error("Passwords do not match");
       return;
@@ -54,7 +64,7 @@ export default function SignUpForm({
     }
 
     toast.success("Account created successfully");
-    router.push(redirectTo ?? "/");
+    router.push(redirectTo ?? "/dashboard");
     router.refresh();
   }
 
@@ -105,9 +115,9 @@ export default function SignUpForm({
         type="password"
         placeholder="Create a password"
         autoComplete="new-password"
-        hint="Use at least 8 characters."
+        hint="At least 6 characters, with one uppercase and one lowercase letter."
         required
-        minLength={8}
+        minLength={6}
         maxLength={128}
         disabled={isSubmitting}
       />
@@ -118,7 +128,7 @@ export default function SignUpForm({
         placeholder="Re-enter your password"
         autoComplete="new-password"
         required
-        minLength={8}
+        minLength={6}
         maxLength={128}
         disabled={isSubmitting}
       />

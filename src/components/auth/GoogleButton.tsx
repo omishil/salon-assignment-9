@@ -52,7 +52,7 @@ export default function GoogleButton({
 
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: redirectTo ?? "/",
+      callbackURL: redirectTo ?? "/dashboard",
       errorCallbackURL: "/signin",
     });
 

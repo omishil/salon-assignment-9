@@ -22,6 +22,7 @@ export default function ServiceCard({ service }: { service: Service }) {
           src={service.image}
           alt={service.serviceName}
           fill
+          unoptimized
           sizes="(min-width: 1024px) 33vw, 50vw"
           className="object-cover transition duration-500 group-hover:scale-105"
         />

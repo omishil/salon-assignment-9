@@ -232,15 +232,14 @@ export default function ManageUsers({
       </div>
 
       {visibleUsers.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs sm:text-sm">
+        <div>
+          <table className="w-full table-fixed text-left text-xs sm:text-sm">
             <thead className="bg-purple-50/60 text-[10px] font-semibold uppercase tracking-wide text-purple-400 sm:text-[11px]">
               <tr>
                 <th className="px-4 py-3 sm:px-5">Customer</th>
                 <th className="hidden px-5 py-3 sm:table-cell">Contact</th>
-                <th className="px-4 py-3 sm:px-5">Status</th>
                 <th className="hidden px-5 py-3 lg:table-cell">Registered</th>
-                <th className="px-4 py-3 text-right sm:px-5">Actions</th>
+                <th className="px-4 py-3 sm:px-5">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-purple-50">
@@ -276,57 +275,29 @@ export default function ManageUsers({
                       {user.phone || "—"}
                     </p>
                   </td>
-                  <td className="px-4 py-4 sm:px-5">
-                    <UserStatusBadge blocked={user.banned} />
-                  </td>
                   <td className="hidden px-5 py-4 text-purple-700/80 lg:table-cell">
                     {formatDateTime(user.createdAt)}
                   </td>
                   <td className="px-4 py-4 sm:px-5">
-                    <div className="flex flex-col items-stretch justify-end gap-1.5 sm:flex-row">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        onClick={() => setSelected(user)}
-                        aria-label={`View details for ${user.name}`}
-                      >
-                        <Eye />
-                        <span className="hidden sm:inline">Details</span>
-                      </Button>
-                      {user.banned ? (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="secondary"
-                          onClick={() =>
-                            setAction({ user, type: "unblock" })
-                          }
-                          disabled={Boolean(busyId)}
-                        >
-                          <CheckCircle2 />
-                          <span className="hidden sm:inline">Unblock</span>
+                    <div className="flex flex-col items-end gap-2">
+                      <UserStatusBadge blocked={user.banned} />
+                      <div className="flex flex-col items-stretch gap-1.5">
+                        <Button type="button" size="xs" variant="outline" onClick={() => setSelected(user)} aria-label={`View details for ${user.name}`}>
+                          <Eye />
+                          <span className="hidden sm:inline">Details</span>
                         </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="destructive"
-                          onClick={() => {
-                            setReason("");
-                            setAction({ user, type: "block" });
-                          }}
-                          disabled={Boolean(busyId) || user.id === currentUserId}
-                          title={
-                            user.id === currentUserId
-                              ? "You cannot block yourself"
-                              : undefined
-                          }
-                        >
-                          <Ban />
-                          <span className="hidden sm:inline">Block</span>
-                        </Button>
-                      )}
+                        {user.banned ? (
+                          <Button type="button" size="xs" variant="secondary" onClick={() => setAction({ user, type: "unblock" })} disabled={Boolean(busyId)}>
+                            <CheckCircle2 />
+                            <span className="hidden sm:inline">Unblock</span>
+                          </Button>
+                        ) : (
+                          <Button type="button" size="xs" variant="destructive" onClick={() => { setReason(""); setAction({ user, type: "block" }); }} disabled={Boolean(busyId) || user.id === currentUserId} title={user.id === currentUserId ? "You cannot block yourself" : undefined}>
+                            <Ban />
+                            <span className="hidden sm:inline">Block</span>
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </td>
                 </tr>

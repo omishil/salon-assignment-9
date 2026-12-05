@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, CheckCircle2, Link2 } from "lucide-react";
+import { CircleAlert, CheckCircle2, ImageUp } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -15,6 +15,7 @@ import {
   SERVICE_CATEGORIES,
   type ServiceCategory,
 } from "@/lib/service-categories";
+import { uploadImage } from "@/lib/upload-image";
 
 const inputClassName =
   "mt-2 h-11 w-full rounded-xl border border-purple-200 bg-[#fdfbff] px-3.5 text-sm text-purple-950 outline-none transition placeholder:text-purple-300 focus:border-purple-500 focus:bg-white focus:ring-4 focus:ring-purple-500/10 disabled:cursor-not-allowed disabled:opacity-60";
@@ -37,6 +38,9 @@ type FormErrors = Partial<
   >
 >;
 
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 export default function AddServiceForm({ service }: { service?: Service }) {
   const router = useRouter();
   const isEditing = Boolean(service);
@@ -54,12 +58,21 @@ export default function AddServiceForm({ service }: { service?: Service }) {
   const [status, setStatus] = useState<ServiceStatus>(
     service?.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
   );
-  const [imageUrl, setImageUrl] = useState(service?.image ?? "");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState(service?.image ?? "");
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (localPreview) URL.revokeObjectURL(localPreview);
+    };
+  }, [localPreview]);
+
   function resetForm() {
+    if (localPreview) URL.revokeObjectURL(localPreview);
     setServiceName(service?.serviceName ?? "");
     setCategory((service?.category as ServiceCategory | undefined) ?? "");
     setDescription(service?.description ?? "");
@@ -68,8 +81,39 @@ export default function AddServiceForm({ service }: { service?: Service }) {
     setStatus(
       service?.status?.toLowerCase() === "inactive" ? "Inactive" : "Active",
     );
-    setImageUrl(service?.image ?? "");
+    setImageFile(null);
+    setImagePreview(service?.image ?? "");
+    setLocalPreview(null);
     setErrors({});
+    setSuccess("");
+  }
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      const message = "Select a valid image file (JPG, PNG, WEBP, or GIF).";
+      setErrors((prev) => ({ ...prev, image: message }));
+      toast.error(message);
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      const message = "Image must be 5 MB or smaller.";
+      setErrors((prev) => ({ ...prev, image: message }));
+      toast.error(message);
+      event.target.value = "";
+      return;
+    }
+
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    const previewUrl = URL.createObjectURL(file);
+    setImageFile(file);
+    setImagePreview(previewUrl);
+    setLocalPreview(previewUrl);
+    setErrors((prev) => ({ ...prev, image: undefined }));
     setSuccess("");
   }
 
@@ -83,22 +127,11 @@ export default function AddServiceForm({ service }: { service?: Service }) {
     const trimmedName = String(formData.get("serviceName") ?? "").trim();
     const trimmedCategory = String(formData.get("category") ?? "").trim();
     const trimmedDescription = String(formData.get("description") ?? "").trim();
-    const imageValue = String(formData.get("image") ?? "").trim();
     const statusValue = String(formData.get("status") ?? "") as ServiceStatus;
     const priceValue = String(formData.get("price") ?? "");
     const durationValue = String(formData.get("duration") ?? "");
     const parsedPrice = Number(priceValue);
     const parsedDuration = Number(durationValue);
-
-    let isValidImageUrl = false;
-    if (imageValue) {
-      try {
-        const url = new URL(imageValue);
-        isValidImageUrl = url.protocol === "http:" || url.protocol === "https:";
-      } catch {
-        isValidImageUrl = false;
-      }
-    }
 
     const isValidCategory = (SERVICE_CATEGORIES as readonly string[]).includes(
       trimmedCategory,
@@ -123,9 +156,9 @@ export default function AddServiceForm({ service }: { service?: Service }) {
       nextErrors.duration =
         "Enter a valid duration in whole minutes greater than 0.";
     }
-    if (!imageValue) nextErrors.image = "Image URL is required.";
-    else if (!isValidImageUrl)
-      nextErrors.image = "Enter a valid http(s) image URL.";
+    if (!imageFile && !service?.image) {
+      nextErrors.image = "Service image is required.";
+    }
     if (statusValue !== "Active" && statusValue !== "Inactive") {
       nextErrors.status = "Service status is required.";
     }
@@ -139,6 +172,21 @@ export default function AddServiceForm({ service }: { service?: Service }) {
 
     setIsSubmitting(true);
     try {
+      let imageUrl = service?.image ?? "";
+      if (imageFile) {
+        try {
+          imageUrl = await uploadImage(imageFile);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "Image upload failed.";
+          setErrors((prev) => ({ ...prev, image: message }));
+          toast.error(message);
+          return;
+        }
+      }
+
+      formData.set("image", imageUrl);
+
       const result = service
         ? await updateService(service._id, formData)
         : await createService(formData);
@@ -151,6 +199,10 @@ export default function AddServiceForm({ service }: { service?: Service }) {
       setSuccess(result.message);
 
       if (service) {
+        setImageFile(null);
+        setImagePreview(imageUrl);
+        if (localPreview) URL.revokeObjectURL(localPreview);
+        setLocalPreview(null);
         toast.success(result.message);
         router.refresh();
       } else {
@@ -345,24 +397,33 @@ export default function AddServiceForm({ service }: { service?: Service }) {
             htmlFor="service-image"
             className="flex items-center gap-2 text-sm font-medium text-purple-950"
           >
-            <Link2 className="size-4 text-purple-600" />
-            Image URL
+            <ImageUp className="size-4 text-purple-600" />
+            Service Image
           </label>
           <input
             id="service-image"
-            name="image"
-            type="url"
-            value={imageUrl}
-            onChange={(event) => {
-              setImageUrl(event.target.value);
-              setErrors((prev) => ({ ...prev, image: undefined }));
-            }}
-            className={inputClassName}
-            placeholder="https://example.com/service-image.jpg"
+            name="imageFile"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={handleImageChange}
+            className="mt-2 block w-full rounded-xl border border-purple-200 bg-[#fdfbff] px-3.5 py-2.5 text-sm text-purple-950 file:mr-3 file:rounded-full file:border-0 file:bg-purple-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-purple-800 hover:file:bg-purple-200"
           />
           <p className="mt-1.5 text-xs text-purple-500">
-            Enter a public http(s) image URL for the service card.
+            Upload a service image (JPG, PNG, WEBP, or GIF, max 5 MB).
+            {isEditing && service?.image && !imageFile
+              ? " Leave empty to keep the current image."
+              : ""}
           </p>
+          {imagePreview ? (
+            <div className="mt-3 overflow-hidden rounded-xl border border-purple-100 bg-purple-50/40 p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imagePreview}
+                alt={serviceName || "Service preview"}
+                className="h-40 w-full rounded-lg object-cover"
+              />
+            </div>
+          ) : null}
           {errors.image ? (
             <p className="mt-2 text-xs text-rose-600">{errors.image}</p>
           ) : null}
